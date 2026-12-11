@@ -50,6 +50,8 @@ function inicial(b: BanderasCuentas): Cuenta[] {
 function huella(s: string) { let h = 0x811c9dc5; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return (h.toString(16) + "00000000").slice(0, 8); }
 
 export function crearDobleCuentas(b: BanderasCuentas) {
+  let codexBajado = false;
+  const sesiones = new Map<string, "esperando_codigo" | "lista" | "fallo" | "cancelada">();
   let cuentas = inicial(b);
   let umbral = 90, automatico = true;
   const planes = new Map<string, () => void>();
@@ -96,10 +98,31 @@ export function crearDobleCuentas(b: BanderasCuentas) {
     iniciarSesionCodex: (cuenta: string) => { logins.set(cuenta, Date.now()); return sesionCodex(cuenta); },
     sesionCodex: (cuenta: string) => sesionCodex(cuenta),
     motoresTodos: (claude: Motor): Motor[] => [{ ...claude, alcance: "app" },
-      { id: "codex", instalado: true, version: "0.172.0", ruta: null, firma_ok: false, sesion: "sin-sesion", alcance: "app" },
+      // NexOS, motores a pedido: Codex todavía no está; se baja por la puerta (capacidad "motor-codex")
+      b.panel && !codexBajado ? { id: "codex", instalado: false, version: null, ruta: null, firma_ok: false, sesion: "sin-sesion", alcance: "app", capacidad: "motor-codex", descarga_mb: 120 }
+        : { id: "codex", instalado: true, version: "0.172.0", ruta: null, firma_ok: false, sesion: "sin-sesion", alcance: "app" },
       // NexOS (con el panel): Antigravity no se ofrece si el panel no lo trae (la imagen pública no lo trae)
       ...(b.panel ? [] : [{ id: "antigravity" as const, instalado: false, version: null, ruta: null, firma_ok: false, sesion: "sin-sesion" as const, alcance: "generar" as const }]),
       { id: "local", instalado: true, version: null, ruta: null, firma_ok: false, sesion: "clave", alcance: "generar" }],
+    bajarCodex: () => { codexBajado = true; },
+    /** NexOS, login sin terminal de una cuenta del panel: lo que haría el panel (pide el código; "bueno-123456" lo termina). */
+    sesionPanel: {
+      abrir: (id: string) => { sesiones.set(id, "esperando_codigo"); },
+      estado: (id: string) => {
+        const e = sesiones.get(id) ?? "cancelada";
+        const cx = CONEXIONES_PANEL.find((c) => c.id === id);
+        return { conexion: id, estado: e, pide_codigo: e === "esperando_codigo",
+          ...(e === "esperando_codigo" ? (cx?.motor === "codex" ? { enlace: "https://auth.openai.com/codex/device", codigo_usuario: "QRST-WXYZ" } : { enlace: "https://claude.ai/oauth/authorize?code=true" }) : {}) };
+      },
+      codigo: (id: string, codigo: string) => {
+        const ok = codigo === "bueno-123456";
+        sesiones.set(id, ok ? "lista" : "fallo");
+        const cx = CONEXIONES_PANEL.find((c) => c.id === id);
+        if (ok && cx) cx.estado = "lista";
+        return { conexion: id, estado: ok ? "lista" : "fallo", pide_codigo: false, ...(ok ? {} : { error: "el código no sirvió" }) };
+      },
+      cancelar: (id: string) => { sesiones.set(id, "cancelada"); return { conexion: id, estado: "cancelada", pide_codigo: false }; },
+    },
     esSuHuella: (h: string) => planes.has(h),
     aprobar: (h: string) => { const f = planes.get(h); if (!f) throw new Error("409 plan"); planes.delete(h); f(); return { aprobado: true, huella: h }; },
     agente: (n: string): CuentaAgente => {

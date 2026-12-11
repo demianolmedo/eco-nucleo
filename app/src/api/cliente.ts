@@ -12,7 +12,7 @@ import { crearIslaDoble } from "./doble-isla";
 import { conversacionDoble } from "./doble-conversaciones";
 import {
   AccionAgente, AccionTarea, Ajustes, Cuenta, Credencial, Decision, NotaCompleta, NuevaTarea, Significado, Tarea, Equipo, ESQUEMA_DE, Estado, Evento, Ficha, Herramienta, Listado, Motor, NombreAgente, ParamsListado,
-  PlanPropuesto, PlanCapacidad, BorradorAgente, Solicitud, EnLaIsla, ConversacionDetalle, AjustesMaquina, type Recurso, type RespuestaListado, type TipoDe,
+  PlanPropuesto, PlanCapacidad, BorradorAgente, Solicitud, EnLaIsla, ConversacionDetalle, AjustesMaquina, SesionConexion, type Recurso, type RespuestaListado, type TipoDe,
   BotValidado, CambioAsistente, Detectado, EstadoAsistente, Instalacion, PruebaInstalacion, SesionMotor, SesionCodex, Plantilla, PlantillaResumen, CupoCuenta, CuentaAgente,
 } from "./esquemas";
 
@@ -142,6 +142,8 @@ export function transporteDoble(op?: OpcionesDoble & { asistente?: BanderasAsist
       return falla(new ErrorNucleo("pedido", "ruta desconocida"));
     },
     borrar(ruta) {
+      const sxb = /^\/v1\/conexiones\/([a-z0-9-]+)\/sesion$/.exec(ruta);
+      if (sxb) return tarde(() => cue.sesionPanel.cancelar(sxb[1]));
       const cq = /^\/v1\/cuentas\/([a-z0-9-]+)$/.exec(ruta);
       if (cq) return tarde(() => cue.quitar(cq[1]));
       const nm = /^\/v1\/memoria\/notas\/(N-\d+)$/.exec(ruta);
@@ -164,6 +166,8 @@ export function transporteDoble(op?: OpcionesDoble & { asistente?: BanderasAsist
           buscar: q.get("buscar") ?? "", orden: q.get("orden") ?? undefined, filtros });
       }
       if (ruta === "/v1/maquina/ajustes") return tarde(() => d.maquina.ajustes());
+      const sxg = /^\/v1\/conexiones\/([a-z0-9-]+)\/sesion$/.exec(ruta);
+      if (sxg) return tarde(() => cue.sesionPanel.estado(sxg[1]));
       const cv = /^\/v1\/conversaciones\/([a-z0-9][a-z0-9-]{0,50})$/.exec(ruta);
       if (cv) return tarde(() => { const c = conversacionDoble(cv[1]); if (!c) throw new Error("404 no existe"); return c; });
       const so = /^\/v1\/solicitudes\/(s-[0-9a-f]{12})$/.exec(ruta);
@@ -210,6 +214,13 @@ export function transporteDoble(op?: OpcionesDoble & { asistente?: BanderasAsist
     post(ruta, cuerpo) {
       const c = (cuerpo ?? {}) as Record<string, string>;
       if (ruta === "/v1/agentes") return d.crearAgente(cuerpo).catch(falla);
+      // NexOS, motores a pedido: el motor se baja por la puerta (tarjeta en la isla; lo instala el sistema)
+      if (ruta === "/v1/capacidades/solicitudes" && (cuerpo as { capacidades?: string[] }).capacidades?.[0] === "motor-codex")
+        return tarde(() => isla.solicitar("instalar", "Instalar Codex", ["Codex (motor, del fabricante)", "Pesa 120 MB para bajar"], () => cue.bajarCodex(),
+          [{ estado: "en_cola" }, { estado: "instalando", etapa: "bajando", avance: 50 }, { estado: "instalando", etapa: "aplicando" }]));
+      const sx = /^\/v1\/conexiones\/([a-z0-9-]+)\/sesion(\/codigo)?$/.exec(ruta);
+      if (sx && sx[2]) return tarde(() => cue.sesionPanel.codigo(sx[1], (cuerpo as { codigo: string }).codigo));
+      if (sx) return tarde(() => isla.solicitar("sesion", `Iniciar sesión: ${sx[1]}`, ["Se abre el inicio de sesión oficial"], () => cue.sesionPanel.abrir(sx[1])));
       if (ruta === "/v1/capacidades/solicitudes") return tarde(() => {
         const p = d.asignaciones.prepararC3(cuerpo as never);
         return isla.solicitar((cuerpo as { accion: "instalar" }).accion, p.titulo, p.lineas, p.aplicar, p.pasos);
@@ -544,9 +555,40 @@ export function crearCliente(t: Transporte) {
       if (!v.success || !t.put) throw new ErrorNucleo("pedido", "estado del asistente inválido");
       return validar(EstadoAsistente, await t.put("/v1/asistente", v.data));
     },
-    instalarMotor: async () => validar(Instalacion, await t.post("/v1/motores/claude/instalar", {})),
+    /** En NexOS (motores a pedido) contesta "en la isla": la app avisa "Confírmalo en la isla" y sigue el avance con GET. */
+    instalarMotor: async () => {
+      const r = await t.post("/v1/motores/claude/instalar", {});
+      const isla = EnLaIsla.safeParse(r);
+      if (isla.success) { void esperarIsla(isla.data.solicitud).catch(() => {}); return { etapa: "quieto" as const, error: null, version: null, en_la_isla: isla.data.solicitud.id }; }
+      return validar(Instalacion, r);
+    },
     instalacion: async () => validar(Instalacion, await t.get("/v1/motores/claude/instalar")),
-    iniciarSesion: async () => validar(SesionMotor, await t.post("/v1/motores/claude/sesion", {})),
+    /** En NexOS (login sin terminal): primero el sí de la isla; después el panel abre el login y la app sigue su estado. */
+    iniciarSesion: async () => {
+      const r = await t.post("/v1/motores/claude/sesion", {});
+      const isla = EnLaIsla.safeParse(r);
+      if (isla.success) { await esperarIsla(isla.data.solicitud); return validar(SesionMotor, await t.get("/v1/motores/claude/sesion")); }
+      return validar(SesionMotor, r);
+    },
+    /** NexOS: iniciar sesión en una cuenta del panel (Cuentas). Espera el sí de la isla y devuelve el estado del login. */
+    async sesionConexion(id: string) {
+      if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(id)) throw new ErrorNucleo("pedido", "conexión inválida");
+      await esperarIsla(validar(EnLaIsla, await t.post(`/v1/conexiones/${id}/sesion`, {})).solicitud);
+      return validar(SesionConexion, await t.get(`/v1/conexiones/${id}/sesion`));
+    },
+    async estadoSesionConexion(id: string) {
+      if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(id)) throw new ErrorNucleo("pedido", "conexión inválida");
+      return validar(SesionConexion, await t.get(`/v1/conexiones/${id}/sesion`));
+    },
+    /** El código que pega la persona: solo pasa (el núcleo no lo guarda). */
+    async codigoSesionConexion(id: string, codigo: string) {
+      if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(id) || !codigo.trim() || codigo.length > 512) throw new ErrorNucleo("pedido", "código inválido");
+      return validar(SesionConexion, await t.post(`/v1/conexiones/${id}/sesion/codigo`, { codigo: codigo.trim() }));
+    },
+    async cancelarSesionConexion(id: string) {
+      if (!/^[a-z0-9][a-z0-9-]{0,30}$/.test(id) || !t.borrar) throw new ErrorNucleo("pedido", "conexión inválida");
+      return validar(SesionConexion, await t.borrar(`/v1/conexiones/${id}/sesion`));
+    },
     sesionMotor: async () => validar(SesionMotor, await t.get("/v1/motores/claude/sesion")),
     // NexOS 10g: Codex inicia sesión por código de dispositivo, en la carpeta de la cuenta (API.md 4)
     iniciarSesionCodex: async (cuenta: string) => validar(SesionCodex, await t.post("/v1/motores/codex/sesion", { cuenta })),

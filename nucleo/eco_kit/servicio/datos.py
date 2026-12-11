@@ -49,14 +49,21 @@ def lista_motores(cfg, todos=False):
     res = []
     extra = [g.GENERADOR for g in motores.generadores() if not hasattr(g, "MOTOR")] if todos else []
     extra = [g for g in extra if motores.ofrecido(cfg, g.NOMBRE)]
+    from ..comun import capacidades
+    a_pedido = capacidades.motores_isla(cfg) if capacidades.hay_isla(cfg) else {}
     for m in motores.todos() + extra:
         d = m.detectar(cfg)
+        if m.NOMBRE in a_pedido:   # NexOS, motores a pedido: lo instala el sistema (nix), que ya comprobó lo que bajó
+            puesto = a_pedido[m.NOMBRE]["estado"] != "disponible"
+            d = {**d, "instalado": puesto, "firma_ok": puesto, "version": a_pedido[m.NOMBRE].get("version") or d.get("version")}
         try:
             ses = m.sesion_estado(cfg) if d.get("instalado") else "sin-sesion"
         except Exception:
             ses = "sin-sesion"
         res.append({"id": m.NOMBRE, "instalado": bool(d.get("instalado")), "version": d.get("version"), "ruta": d.get("ruta"),
-                    "firma_ok": bool(d.get("firma_ok")), "sesion": ses, **({"alcance": "generar" if m in extra else "app"} if todos else {})})
+                    "firma_ok": bool(d.get("firma_ok")), "sesion": ses, **({"alcance": "generar" if m in extra else "app"} if todos else {}),
+                    # NexOS: a pedido, con la capacidad que se instala por la puerta y su peso (si el panel lo midió)
+                    **({"capacidad": a_pedido[m.NOMBRE]["id"], "descarga_mb": a_pedido[m.NOMBRE].get("descarga_mb")} if m.NOMBRE in a_pedido else {})})
     return res
 
 

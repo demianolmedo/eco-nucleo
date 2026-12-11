@@ -464,11 +464,48 @@ def _con_instalador(m):
         raise Respuesta(501, {"error": "el instalador de este motor llega con su adaptador"})
 
 
+def _motor_isla(cfg, m):
+    """En NexOS, la capacidad "motor" que informa el panel para ese motor (o None fuera de NexOS)."""
+    from ..comun import capacidades, verificacion
+    if not verificacion.activa(cfg):
+        return None
+    mot = capacidades.motores_isla(cfg).get(m)
+    if mot is None:
+        raise Respuesta(409, {"error": "el panel todavía no ofrece ese motor"})
+    return mot
+
+
+def _instalacion_isla(cfg, mot):
+    """El avance de la instalación del motor por la puerta, con la forma de GET /v1/motores/{m}/instalar (el asistente)."""
+    from ..comun import verificacion
+    if mot["estado"] != "disponible":
+        return {"etapa": "listo", "error": None, "version": mot.get("version")}
+    sols = [s for s in verificacion.listar(cfg) if s["tipo"] == "instalar"]
+    sol = next((s for s in sols if (verificacion.obtener(cfg, s["id"]) or {}).get("datos", {}).get("capacidades") == [mot["id"]]), None)
+    if not sol:
+        return {"etapa": "quieto", "error": None, "version": None}
+    ej = sol.get("ejecucion") or {}
+    if sol["estado"] in ("esperando", "aplicando"):
+        return {"etapa": "quieto", "error": None, "version": None, "en_la_isla": sol["id"]}
+    if sol["estado"] == "en_curso":
+        etapa = "descargando" if ej.get("estado") == "en_cola" or ej.get("etapa") in (None, "bajando") else "instalando"
+        return {"etapa": etapa, "error": None, "version": None}
+    if sol["estado"] == "aplicada":
+        return {"etapa": "listo", "error": None, "version": mot.get("version")}
+    return {"etapa": "error", "error": "instalacion", "version": None}
+
+
 def r_motor_instalar(srv, p, q, b):
-    """Fase 5: instala de verdad (motores/instalar.py) en un hilo; la ventana sigue el avance con GET."""
+    """Fase 5: instala de verdad (motores/instalar.py) en un hilo; la ventana sigue el avance con GET.
+    En NexOS (motores a pedido) no baja nada: arma la solicitud de la capacidad "motor" y la instala el sistema, por la puerta."""
     from ..motores import instalar
-    _con_instalador(p["m"])
     cfg = _cfg(srv)
+    mot = _motor_isla(cfg, p["m"])
+    if mot is not None:
+        if mot["estado"] != "disponible":
+            raise Respuesta(202, _instalacion_isla(cfg, mot))
+        return r_capacidades_solicitud(srv, p, q, {"accion": "instalar", "capacidades": [mot["id"]], "pide": "dueño"})
+    _con_instalador(p["m"])
     simulado = (cfg.d.get("pruebas") or {}).get("instalar_motor")   # modo de prueba: "ok", "sin-internet" o "firma"
     if simulado:
         raise Respuesta(202, instalar.simular(cfg, simulado))
@@ -478,8 +515,12 @@ def r_motor_instalar(srv, p, q, b):
 
 def r_motor_instalacion(srv, p, q, b):
     from ..motores import instalar
+    cfg = _cfg(srv)
+    mot = _motor_isla(cfg, p["m"])
+    if mot is not None:
+        return _instalacion_isla(cfg, mot)
     _con_instalador(p["m"])
-    return instalar.estado(_cfg(srv))
+    return instalar.estado(cfg)
 
 
 def _inicio_propio(m):
@@ -488,10 +529,70 @@ def _inicio_propio(m):
     return mo if hasattr(mo, "estado_inicio") else None
 
 
+# ---------------- login sin terminal en NexOS: el panel corre el login de su conexión (comun/sesion_panel.py) ----------------
+def _conexion_panel(cfg, cid=None, motor=None):
+    """La conexión del panel (por id, o la primera de ese motor). 404 si no está."""
+    from ..comun import conexiones
+    p = conexiones.leer(cfg) or {"conexiones": []}
+    c = next((x for x in p["conexiones"] if (cid and x["id"] == cid) or (not cid and x.get("motor") == motor)), None)
+    if not c:
+        raise Respuesta(404 if cid else 409, {"error": "no existe esa conexión" if cid else "el panel todavía no tiene una cuenta de ese motor"})
+    return c
+
+
+def _solicitar_sesion(cfg, c):
+    from ..comun import sesion_panel, verificacion
+    nombre = sesion_panel.NOMBRE_MOTOR.get(c.get("motor"), c.get("motor"))
+    sol = verificacion.crear(cfg, "sesion", {"conexion": c["id"], "motor": c.get("motor")}, f"Iniciar sesión en {nombre}: {c.get('etiqueta') or c['id']}"[:120],
+                             [f"Los agentes que usan esta cuenta van a pensar con la cuenta que elijas", "Se abre el inicio de sesión oficial; la clave no pasa por la app"])
+    raise Respuesta(202, {"solicitud": sol, "estado": "en_la_isla"})
+
+
+def _ejecutar_sesion(cfg, datos, srv):
+    from ..comun import sesion_panel, verificacion
+    return sesion_panel.iniciar(cfg, datos["conexion"], datos.get("motor"), verificacion.ACTUAL.id)
+
+
+def _como_sesion_motor(res, c):
+    """La forma de GET /v1/motores/{m}/sesion (el asistente) a partir del estado que da el panel."""
+    lista = res["estado"] == "lista" or (res["estado"] == "cancelada" and c.get("estado") == "lista")
+    return {"sesion": "suscripcion" if lista else "sin-sesion", "esperando": res["estado"] in ("esperando_navegador", "esperando_codigo"),
+            "error": res["estado"] == "fallo", "url": res.get("enlace"), "codigo": res.get("codigo_usuario")}
+
+
+def r_conexion_sesion(srv, p, q, b):
+    from ..comun import verificacion
+    cfg = _cfg(srv)
+    if not verificacion.activa(cfg):
+        raise Respuesta(409, {"error": "solo en NexOS: en la app de escritorio se inicia sesión desde la cuenta"})
+    _solicitar_sesion(cfg, _conexion_panel(cfg, p["id"]))
+
+
+def r_conexion_sesion_estado(srv, p, q, b):
+    from ..comun import sesion_panel
+    cfg = _cfg(srv)
+    return sesion_panel.estado(cfg, _conexion_panel(cfg, p["id"])["id"])
+
+
+def r_conexion_sesion_codigo(srv, p, q, b):
+    from ..comun import sesion_panel
+    cfg = _cfg(srv)
+    return sesion_panel.codigo(cfg, _conexion_panel(cfg, p["id"])["id"], b["codigo"])
+
+
+def r_conexion_sesion_cancelar(srv, p, q, b):
+    from ..comun import sesion_panel
+    cfg = _cfg(srv)
+    return sesion_panel.cancelar(cfg, _conexion_panel(cfg, p["id"])["id"])
+
+
 def r_motor_sesion(srv, p, q, b):
     """Fase 5: abre `auth login` en la carpeta de la cuenta y responde enseguida. La app nunca ve el token.
-    NexOS 10g: si el adaptador maneja su propio inicio (enlace y código de un solo uso), lo lanza en la cuenta pedida."""
+    NexOS 10g: si el adaptador maneja su propio inicio (enlace y código de un solo uso), lo lanza en la cuenta pedida.
+    NexOS (login sin terminal): la cuenta es del panel; con el sí de la isla, el panel corre el login de esa conexión."""
     from ..motores import instalar
+    if _motor_isla(_cfg(srv), p["m"]) is not None:
+        _solicitar_sesion(_cfg(srv), _conexion_panel(_cfg(srv), motor=p["m"]))
     mo = _inicio_propio(p["m"])
     if mo:
         raise Respuesta(202, mo.iniciar_sesion(_cfg(srv), (b or {}).get("cuenta")))
@@ -501,6 +602,10 @@ def r_motor_sesion(srv, p, q, b):
 
 def r_motor_sesion_estado(srv, p, q, b):
     from ..motores import instalar
+    from ..comun import sesion_panel
+    if _motor_isla(_cfg(srv), p["m"]) is not None:
+        c = _conexion_panel(_cfg(srv), motor=p["m"])
+        return _como_sesion_motor(sesion_panel.estado(_cfg(srv), c["id"]), c)
     mo = _inicio_propio(p["m"])
     if mo:
         c = (q or {}).get("cuenta")
@@ -515,6 +620,10 @@ def r_motor_sesion_estado(srv, p, q, b):
 
 def r_motor_codigo(srv, p, q, b):
     from ..motores import instalar
+    from ..comun import sesion_panel
+    if _motor_isla(_cfg(srv), p["m"]) is not None:
+        c = _conexion_panel(_cfg(srv), motor=p["m"])
+        return _como_sesion_motor(sesion_panel.codigo(_cfg(srv), c["id"], b["codigo"]), c)
     _con_instalador(p["m"])
     try:
         e = instalar.pegar_codigo(_cfg(srv), b["codigo"])
@@ -1371,12 +1480,23 @@ def r_capacidades_solicitud(srv, p, q, b):
     pi = capacidades.leer(cfg)
     if pi["estado"] != "ok":
         raise Respuesta(409, {"error": "sin datos de la isla: no se puede pedir nada ahora"})
-    por = {c["id"]: c for c in pi["capacidades"]}
+    por = {c["id"]: c for c in pi["capacidades"] + pi.get("motores", [])}
     faltan = [i for i in ids if i not in por]
     if faltan:
         raise Respuesta(404, {"error": f"no está en lo que informa la isla: {', '.join(faltan)[:120]}"})
     caps = [por[i] for i in ids]
     agente_pide = pide not in ("dueño", "nexo")
+    if any(c["tipo"] == "motor" for c in caps):
+        # motores a pedido: solo la persona (nunca un agente ni Nexo), solo instalar, quitar o actualizar, y uno por vez
+        if pide != "dueño":
+            raise Respuesta(422, {"error": "un motor lo instala solo la persona"})
+        if acc not in ("instalar", "quitar", "actualizar") or len(caps) != 1:
+            raise Respuesta(422, {"error": "un motor se instala, se quita o se actualiza, de a uno"})
+        if acc == "quitar":
+            from ..comun import conexiones
+            if conexiones.panel_trae(cfg, caps[0]["motor"]):
+                raise Respuesta(422, {"error": f"{caps[0]['nombre']}: una conexión lo usa; primero quitá esa cuenta"})
+        b = {**b, "para": None}
     if acc == "permiso":
         return _solicitar_permiso(cfg, caps, b, pide)
     if agente_pide and pide not in cfg.nombres():
@@ -1446,6 +1566,8 @@ def r_capacidades_solicitud(srv, p, q, b):
         if agente_pide:
             lineas.append(f"Lo pide {nombre.get(pide, pide)}" + (f": {b['motivo'][:120]}" if b.get("motivo") else ""))
         usan = "todos los agentes" if para == "todos" else (", ".join(nombre.get(n, n) for n in para) if para else None)
+        if any(c["tipo"] == "motor" for c in caps):
+            usan = "los agentes que piensan con " + caps[0]["nombre"]
         if usan is None:
             usan = "solo Nexo (los conectores)" if any(c["tipo"] == "conector" for c in caps) else "todos los agentes"
             if any(c["tipo"] == "conector" for c in caps) and any(c["tipo"] != "conector" for c in caps):
@@ -1727,6 +1849,7 @@ def _registrar_verificacion():
         verificacion.ejecutor(t)(_orden_para_el_panel)
     verificacion.al_no_ofrecer("instalar")(_no_ofrecer_mas)
     verificacion.ejecutor("aprobacion")(_ejecutar_aprobacion)
+    verificacion.ejecutor("sesion")(_ejecutar_sesion)
     verificacion.ejecutor("tarea")(_ejecutar_tarea)
     verificacion.ejecutor("vigia")(_ejecutar_vigia)
     verificacion.ejecutor("vigia_borrar")(_ejecutar_vigia_borrar)
@@ -2011,6 +2134,10 @@ TABLA = [
     ("GET", "/v1/herramientas", r_herramientas, None, ()),
     ("GET", "/v1/cuentas", r_cuentas, None, ()),
     ("GET", "/v1/conexiones", r_conexiones, None, ()),
+    ("POST", "/v1/conexiones/{id}/sesion", r_conexion_sesion, {}, ()),
+    ("GET", "/v1/conexiones/{id}/sesion", r_conexion_sesion_estado, None, ()),
+    ("POST", "/v1/conexiones/{id}/sesion/codigo", r_conexion_sesion_codigo, {"codigo": v.texto(512, 1)}, ("codigo",)),
+    ("DELETE", "/v1/conexiones/{id}/sesion", r_conexion_sesion_cancelar, None, ()),
     ("GET", "/v1/capacidades", r_capacidades, None, ()),
     ("GET", "/v1/capacidades/programas", r_capacidad_programas, None, ()),
     ("POST", "/v1/capacidades/{cap}/instalar", r_capacidad_instalar, {}, ()),

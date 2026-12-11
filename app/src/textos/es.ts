@@ -365,6 +365,17 @@ export const es = {
   // fase C3: lo que se aprueba se confirma en la isla (la app no aprueba nada sola)
   isla: { titulo: "Confírmalo en la isla", cancelar: "Cancelar", mas: "y {n} cambios más", enCurso: "Lo está haciendo el sistema" },
 
+  // NexOS: motores a pedido y login sin terminal (todo se confirma en la isla)
+  sesionPanel: {
+    motores: "Motores", motoresExplica: "Se bajan cuando los eliges: el sistema los instala después de que lo confirmes en la isla.",
+    noEsta: "No está en este equipo", bajar: "Bajar", bajarDe: "Bajar {motor}", pesa: "{n} MB", bajado: "{motor}: listo para iniciar sesión.",
+    iniciar: "Iniciar sesión", iniciarDe: "Iniciar sesión: {conexion}", titulo: "Iniciar sesión: {conexion}",
+    esperandoIsla: "Confírmalo en la isla para empezar.", abrir: "Abrir el inicio de sesión", abreEnlace: "Abre el enlace e inicia sesión con tu cuenta.",
+    codigoUsuario: "Escribe este código en la página:", pega: "Cuando la página te dé un código, pégalo aquí.",
+    lista: "Listo: la cuenta quedó con la sesión iniciada.", fallo: "No se pudo iniciar sesión. {motivo}", cancelada: "Se canceló el inicio de sesión.",
+    cancelar: "Cancelar", cerrar: "Cerrar", vence: "Si no terminas en 10 minutos, se cancela solo.",
+  },
+
   cuentas: {
     titulo: "Cuentas y modelos",
     accion: "Cuenta",

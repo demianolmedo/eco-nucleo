@@ -23,6 +23,7 @@ import { useFranja } from "../componentes/Franja";
 import { Interruptor } from "../componentes/Interruptor";
 import { Menu, type ItemMenu } from "../componentes/Menu";
 import { irA } from "../rutas";
+import { CajonSesion, MotoresAPedido } from "./SesionConexion";
 import { es, t } from "../textos/es";
 
 const C = es.cuentas;
@@ -44,7 +45,7 @@ export function textoEstadoConexion(c: Pick<Cuenta, "estado" | "avance" | "orige
   return CX.estado[c.estado];
 }
 
-function ConexionesDelEquipo({ cliente, vuelta }: { cliente: Cliente; vuelta: number }) {
+function ConexionesDelEquipo({ cliente, vuelta, alSesion }: { cliente: Cliente; vuelta: number; alSesion?(c: Cuenta): void }) {
   const cargar = useCallback((p: ParamsListado) => cliente.listar("conexiones", p), [cliente, vuelta]); // eslint-disable-line react-hooks/exhaustive-deps
   const columnas: Columna<Cuenta>[] = useMemo(() => [
     { id: "etiqueta", titulo: CX.columnas.conexion, principal: true, csv: (c) => c.etiqueta,
@@ -57,7 +58,11 @@ function ConexionesDelEquipo({ cliente, vuelta }: { cliente: Cliente; vuelta: nu
     { id: "uso", titulo: CX.columnas.uso, ordena: false, celda: (c) => <span className="apoyo">{usoDe(c)}</span> },
     { id: "usan", titulo: CX.columnas.usan, ordena: false,
       celda: (c) => (c.agentes?.length ? (c.agentes.length > 3 ? CX.todos : c.agentes.map(nombreVisible).join(", ")) : C.tarjeta.nadie) },
-  ], []);
+    // NexOS, login sin terminal: una cuenta del panel sin sesión se inicia desde acá (con el sí de la isla)
+    { id: "sesion", titulo: "", ordena: false, der: true, arriba: true,
+      celda: (c) => alSesion && (c.motor === "claude" || c.motor === "codex") && (c.estado === "sin-sesion" || c.estado === "error")
+        && <Boton chico onClick={() => alSesion(c)} aria-label={t(es.sesionPanel.iniciarDe, { conexion: c.etiqueta })}>{es.sesionPanel.iniciar}</Boton> },
+  ], [alSesion]);
   const opciones = <K extends string>(o: Record<K, string>) => (Object.keys(o) as K[]).map((valor) => ({ valor, texto: o[valor] }));
   return (
     <section className="conexiones-equipo" aria-labelledby="et-conexiones">
@@ -186,6 +191,7 @@ export function Cuentas({ cliente }: { cliente: Cliente }) {
   }, [cliente, franja, cargar]);
 
   const [vueltaCx, setVueltaCx] = useState(0);
+  const [sesionDe, setSesionDe] = useState<{ id: string; etiqueta: string } | null>(null);
   const propias = useMemo(() => (cuentas ?? []).filter((c) => !c.solo_lectura), [cuentas]);
   const delPanel = (cuentas ?? []).filter((c) => c.solo_lectura);
   // NexOS: Antigravity no se ofrece si el panel no lo trae (la imagen pública no lo trae); la app de escritorio sigue igual
@@ -230,12 +236,14 @@ export function Cuentas({ cliente }: { cliente: Cliente }) {
       ) : cuentas === null ? (
         <section className="lista-cuentas" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="cuenta cuenta-esq" aria-hidden="true" />)}</section>
       ) : propias.length === 0 && delPanel.length > 0 ? (
-        <ConexionesDelEquipo cliente={cliente} vuelta={vueltaCx} />
+        <><MotoresAPedido cliente={cliente} alCambio={() => { cargar(); setVueltaCx((v) => v + 1); }} />
+        <ConexionesDelEquipo cliente={cliente} vuelta={vueltaCx} alSesion={(c) => setSesionDe({ id: c.id, etiqueta: c.etiqueta })} /></>
       ) : propias.length === 0 ? (
         <div className="vacio"><h2>{C.estados.vacio}</h2><Boton variante="principal" onClick={() => setAlta(true)}>{C.estados.agregarPrimera}</Boton></div>
       ) : (
         <>
-        {delPanel.length > 0 && <ConexionesDelEquipo cliente={cliente} vuelta={vueltaCx} />}
+        {delPanel.length > 0 && <MotoresAPedido cliente={cliente} alCambio={() => { cargar(); setVueltaCx((v) => v + 1); }} />}
+        {delPanel.length > 0 && <ConexionesDelEquipo cliente={cliente} vuelta={vueltaCx} alSesion={(c) => setSesionDe({ id: c.id, etiqueta: c.etiqueta })} />}
         <section className="lista-cuentas" aria-label={C.titulo}>
           {propias.map((c) => (
             <article key={c.id} className="cuenta" data-cuenta={c.id}>
@@ -282,6 +290,7 @@ export function Cuentas({ cliente }: { cliente: Cliente }) {
           alError={() => franja({ texto: es.errores.sesion })} />}
       </Cajon>
       <AltaCuenta abierto={alta} cliente={cliente} hay={propias} alCerrar={() => setAlta(false)} alListo={() => { setAlta(false); franja({ texto: es.equipo.deshacer.listo }); cargar(); }} />
+      <CajonSesion cliente={cliente} conexion={sesionDe} alCerrar={() => { setSesionDe(null); setVueltaCx((v) => v + 1); }} />
     </div>
   );
 }

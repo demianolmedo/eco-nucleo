@@ -28,8 +28,9 @@ TOPE_PREGUNTA = 4096
 UNIDAD = "nexos-panel.service"
 ORIGENES_UNIDAD = ("/etc/systemd/user/", "/nix/store/", "/run/current-system/", "/etc/static/systemd/user/")
 TIPOS = ("plan", "asignar", "aceptar", "instalar", "quitar", "prender", "apagar", "actualizar", "permiso", "deshacer", "vigia", "vigia_borrar",
-         "aprobacion", "tarea")      # auditoría final, A4: dar un permiso a un agente y dejar una tarea corriendo
-CON_DATOS = TIPOS   # auditoría final, A1: todas llevan "datos" (el panel escribe la tarjeta desde ahí y comprueba la huella)   # la isla (el panel) recibe "datos": lo que firma la huella
+         "aprobacion", "tarea",      # auditoría final, A4: dar un permiso a un agente y dejar una tarea corriendo
+         "sesion")                  # iniciar sesión en un motor de una conexión del panel (login sin terminal)
+CON_DATOS = TIPOS   # auditoría final, A1: todas llevan "datos" (el panel escribe la tarjeta desde ahí y comprueba la huella)
 ESTADOS = ("esperando", "aplicada", "rechazada", "descartada", "vencida", "fallo")
 RE_ID = r"s-[0-9a-f]{12}"
 _ejecutores = {}
@@ -203,28 +204,27 @@ def uid_esperado(cfg):
     return os.getuid()
 
 
-def preguntar(cfg, s, ahora=None):
-    """(True, None) si el panel verdadero dice que la isla aprobó esta solicitud con esta huella, hace menos de 2 minutos;
-    si no, (False, motivo). Nunca lanza."""
+def hablar(cfg, pregunta):
+    """Manda una pregunta al panel por su socket, después de comprobar con el kernel que del otro lado está el proceso
+    principal de nexos-panel.service. (respuesta dict, None) o (None, motivo). Nunca lanza. El contenido no se registra."""
     from . import identidad
     pid_ok, motivo = pid_del_panel()
     if pid_ok is None:
-        return False, motivo
-    nonce = secrets.token_hex(16)
+        return None, motivo
     try:
         cli = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        cli.settimeout(2)
+        cli.settimeout(5)
         cli.connect(ruta_socket())
     except OSError as ex:
-        return False, f"no se pudo hablar con el panel ({type(ex).__name__})"
+        return None, f"no se pudo hablar con el panel ({type(ex).__name__})"
     try:
         try:
             pid, uid, _ = identidad.credenciales(cli)
         except OSError:
-            return False, "no se pudo saber quién está del otro lado"
+            return None, "no se pudo saber quién está del otro lado"
         if pid != pid_ok or uid != uid_esperado(cfg):
-            return False, f"del otro lado no está el panel (pid {pid}, uid {uid})"
-        cli.sendall((json.dumps({"version": VERSION, "pregunta": "aprobo", "solicitud": s["id"], "huella": s["huella"], "nonce": nonce}) + "\n").encode())
+            return None, f"del otro lado no está el panel (pid {pid}, uid {uid})"
+        cli.sendall((json.dumps({"version": VERSION, **pregunta}) + "\n").encode())
         buf = b""
         while b"\n" not in buf and len(buf) < TOPE_PREGUNTA:
             parte = cli.recv(1024)
@@ -233,9 +233,21 @@ def preguntar(cfg, s, ahora=None):
             buf += parte
         r = json.loads(buf.split(b"\n", 1)[0].decode())
     except (OSError, ValueError, UnicodeDecodeError) as ex:
-        return False, f"respuesta del panel ilegible ({type(ex).__name__})"
+        return None, f"respuesta del panel ilegible ({type(ex).__name__})"
     finally:
         cli.close()
+    if not isinstance(r, dict) or r.get("version") != VERSION or r.get("nonce") != pregunta.get("nonce"):
+        return None, "la respuesta no es para esta pregunta"
+    return r, None
+
+
+def preguntar(cfg, s, ahora=None):
+    """(True, None) si el panel verdadero dice que la isla aprobó esta solicitud con esta huella, hace menos de 2 minutos;
+    si no, (False, motivo). Nunca lanza."""
+    nonce = secrets.token_hex(16)
+    r, motivo = hablar(cfg, {"pregunta": "aprobo", "solicitud": s["id"], "huella": s["huella"], "nonce": nonce})
+    if r is None:
+        return False, motivo
     if not isinstance(r, dict) or r.get("version") != VERSION or r.get("nonce") != nonce or r.get("solicitud") != s["id"]:
         return False, "la respuesta no es para esta pregunta"
     if r.get("huella") != s["huella"]:

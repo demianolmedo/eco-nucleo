@@ -4,6 +4,12 @@
 Base: copia del kit 1.2.3b (`biblioteca-compartida/kit-ecosistema-empresa-1.2.3b/`, sin `anterior-*` ni
 `.antes-*`). El kit de origen no se modificó. Todo lo de abajo es solo de esta copia.
 
+### NexOS: motores a pedido y login sin terminal (10-dic-2026)
+- **Motores a pedido:** Claude Code y Codex como capacidad tipo "motor", por la puerta única y solo a pedido de la persona; el asistente y Cuentas los bajan con la tarjeta de la isla y el avance.
+- **Login sin terminal:** el panel corre el login de su conexión; el núcleo se lo pide por el socket verificado, con una solicitud `sesion` que pasa por la isla. El código pegado solo pasa (no se guarda); la sesión vence a los 10 minutos.
+- **La app:** "Motores" (Bajar) e "Iniciar sesión" en Cuentas, con el enlace, el código de un solo uso y el campo para pegar el código; el asistente muestra el enlace del login.
+- Pruebas: `test_motores_a_pedido.py` (6) y `panel_falso.py` (las preguntas de sesión); en la app, `motores-a-pedido.spec.ts` (3).
+
 ### NexOS: Antigravity solo si el panel lo trae (10-dic-2026)
 - En NexOS, sin una conexión de Antigravity en `panel/conexiones.json`, el núcleo no lo ofrece ni genera su configuración, y la app no lo muestra (Cuentas y la tabla de proveedores). La app de escritorio sigue igual. Pruebas: `test_auditoria_final.py` (+2), `cuentas.spec.ts` (+2).
 

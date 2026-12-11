@@ -79,6 +79,8 @@ export const Motor = z.object({
   firma_ok: z.boolean(),
   sesion: z.enum(["sin-sesion", "suscripcion", "clave"]),
   alcance: z.enum(["app", "generar"]).optional(),   // con ?todos=1: "generar" = por ahora solo genera su configuración
+  /** NexOS, motores a pedido: la capacidad que se instala por la puerta (con el sí de la isla) y su peso, si está medido */
+  capacidad: z.string().max(70).optional(), descarga_mb: z.number().min(0).nullable().optional(),
 });
 export type Motor = z.infer<typeof Motor>;
 
@@ -442,7 +444,7 @@ export const PlanCapacidad = z.object({
 /** Fase C3: una solicitud que espera el sí de la persona en la isla (verificado por el núcleo con el panel). */
 export const Solicitud = z.object({
   id: z.string().regex(/^s-[0-9a-f]{12}$/),
-  tipo: z.enum(["plan", "asignar", "aceptar", "instalar", "quitar", "prender", "apagar", "actualizar", "permiso", "deshacer", "vigia", "vigia_borrar", "aprobacion", "tarea"]),
+  tipo: z.enum(["plan", "asignar", "aceptar", "instalar", "quitar", "prender", "apagar", "actualizar", "permiso", "deshacer", "vigia", "vigia_borrar", "aprobacion", "tarea", "sesion"]),
   titulo: z.string().max(120), detalle: z.array(z.string().max(200)).max(20).nullable().optional(),
   huella: z.string().regex(/^[0-9a-f]{64}$/), pide: z.string().max(80).nullable().optional(),
   creada: z.string().max(40), vence: z.string().max(40),
@@ -547,6 +549,8 @@ export const Plantilla = PlantillaResumen.extend({
 export type Plantilla = z.infer<typeof Plantilla>;
 
 export const Instalacion = z.object({
+  /** NexOS, motores a pedido: la solicitud que espera el sí de la isla (la app sigue mirando el avance) */
+  en_la_isla: z.string().optional(),
   etapa: z.enum(["quieto", "descargando", "firma", "instalando", "listo", "error"]),
   error: z.enum(["sin-internet", "firma", "instalacion"]).nullable(),
   version: z.string().max(40).nullable(),
@@ -557,8 +561,18 @@ export const SesionMotor = z.object({
   sesion: z.enum(["sin-sesion", "suscripcion", "clave"]),
   esperando: z.boolean(),
   error: z.boolean(),
+  /** NexOS (login sin terminal): el enlace oficial que abre la persona; el panel corre el login en segundo plano */
+  url: z.string().regex(/^https:\/\/(claude\.ai|console\.anthropic\.com|platform\.claude\.com|auth\.openai\.com)\/[A-Za-z0-9/._?=&%~:+-]{0,400}$/).nullable().optional(),
+  codigo: z.string().regex(/^[A-Z0-9]{4}-[A-Z0-9]{4,6}$/).nullable().optional(),
 });
 export type SesionMotor = z.infer<typeof SesionMotor>;
+/** NexOS, login sin terminal de una cuenta del panel: el estado que da el panel (nunca el token). */
+export const SesionConexion = z.object({
+  conexion: z.string().max(40), estado: z.enum(["esperando_navegador", "esperando_codigo", "lista", "fallo", "cancelada"]), pide_codigo: z.boolean(),
+  enlace: z.string().regex(/^https:\/\/[A-Za-z0-9.-]{1,80}(\/[A-Za-z0-9/._?=&%~:+-]{0,400})?$/).optional(),
+  codigo_usuario: z.string().regex(/^[A-Z0-9]{4}-[A-Z0-9]{4,6}$/).optional(), error: z.string().max(160).optional(),
+});
+export type SesionConexion = z.infer<typeof SesionConexion>;
 
 /** NexOS 10g: Codex por código de dispositivo. La url se abre en el navegador: solo la oficial de OpenAI. */
 export const SesionCodex = SesionMotor.extend({

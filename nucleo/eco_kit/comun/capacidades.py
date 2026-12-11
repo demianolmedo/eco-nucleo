@@ -70,7 +70,8 @@ from . import herramientas
 from .salida import anotar
 
 VERSION = 1
-TIPOS = ("skill", "conector", "app")
+TIPOS = ("skill", "conector", "app", "motor")   # "motor": Claude Code o Codex, a pedido (se muestra en Cuentas, no aquí)
+
 NIVELES = ("nexos", "fabricante", "revisado", "sin_revisar", "persona", "otro_programa", "sistema")
 CONTROL = ("comprobado", "sin_probar", "no_anda")
 INSTALADA_POR = ("nexos", "por_fuera", "sistema")
@@ -109,6 +110,10 @@ def _entrada(c, vistos):
         return None
     if c.get("tipo") not in TIPOS or c.get("nivel") not in NIVELES or c.get("estado") not in ESTADOS:
         return None
+    if c["tipo"] == "motor":
+        from ..motores import base as motores      # solo los adaptadores nombran a un motor
+        if c.get("motor") not in motores.nombres():
+            return None
     if not _texto(c.get("nombre"), 60) or ("de" in c and c["de"] is not None and not _texto(c["de"], 80)):
         return None
     puede = c.get("puede", [])
@@ -183,7 +188,7 @@ def _entrada(c, vistos):
             "programa": prog, "control_pantalla": (ctrl or "sin_probar") if c["tipo"] == "app" else None, "rol": rol,
             "instalada_por": por, "aprobo": aprobo, "desde": desde, "huella": huella,
             "descarga_mb": medidas["descarga_mb"], "disco_mb": medidas["disco_mb"], "accede": accede, "herramientas": herramientas,
-            "se_quita": se_quita}
+            "se_quita": se_quita, **({"motor": c["motor"]} if c["tipo"] == "motor" else {})}
 
 
 def legible(nombre, i):
@@ -218,7 +223,9 @@ def validar(d):
     fecha = d.get("catalogo_fecha")
     fecha = fecha if isinstance(fecha, str) and re.fullmatch(RE_FECHA, fecha) else None
     problemas = [f"{descartadas} entradas descartadas"] if descartadas else []
-    return {"estado": "ok", "catalogo_fecha": fecha, "capacidades": res, "esperando_ok": ok, "descartadas": descartadas}, problemas
+    # los motores van aparte: no son capacidades de un agente (no se dan, no se listan en Capacidades); se ven en Cuentas
+    return {"estado": "ok", "catalogo_fecha": fecha, "capacidades": [c for c in res if c["tipo"] != "motor"],
+            "motores": [c for c in res if c["tipo"] == "motor"], "esperando_ok": ok, "descartadas": descartadas}, problemas
 
 
 def leer(cfg, ahora=None):
@@ -1028,3 +1035,10 @@ def volver_a_ofrecer(cfg, cap):
         return False
     _guardar_no_ofrecer(cfg, d)
     return True
+
+
+# ---------------- motores a pedido (NexOS): Claude Code y Codex se bajan cuando la persona los elige ----------------
+def motores_isla(cfg):
+    """{motor: entrada} de los motores que informa el panel (tipo "motor"); vacío sin la isla al día."""
+    p = leer(cfg)
+    return {c["motor"]: c for c in p.get("motores", [])} if p["estado"] == "ok" else {}

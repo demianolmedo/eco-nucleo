@@ -43,6 +43,9 @@ export function Paso5Sesion({ e, cliente, cambiar, sesion, setSesion, error, ver
   return (
     <>
       {sesion?.esperando && <p className="nota" role="status"><span className="ocupado" aria-hidden="true" />{T.espera}</p>}
+      {/* NexOS (login sin terminal): el panel corre el login en segundo plano; la persona abre el enlace oficial desde acá */}
+      {sesion?.esperando && sesion.url && <p><a className="boton principal" href={sesion.url} target="_blank" rel="noopener noreferrer" data-enlace-sesion>{es.sesionPanel.abrir}</a></p>}
+      {sesion?.esperando && sesion.codigo && <p>{es.sesionPanel.codigoUsuario} <b className="cifra mono">{sesion.codigo}</b></p>}
       {sesion && sesion.sesion !== "sin-sesion" && <p className="nota" role="status"><i className="punto ok" aria-hidden="true" />{es.extra.listo}</p>}
       <div className="fila-codigo">
         <Campo etiqueta={es.extra.pegaCodigo} className="mono" autoComplete="off" spellCheck={false} maxLength={200} value={codigo} onChange={(ev) => setCodigo(ev.target.value)} />

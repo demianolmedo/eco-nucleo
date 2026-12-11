@@ -147,6 +147,11 @@ class Servidor(socketserver.ThreadingMixIn, http.server.HTTPServer):
                 except OSError:
                     pass
             try:
+                from ..comun import sesion_panel
+                sesion_panel.vencer(self.cfg)     # login sin terminal: la sesión abierta vence a los 10 minutos
+            except Exception:                      # noqa: BLE001
+                pass
+            try:
                 if not self.modo_asistente:
                     capacidades.seguir_ordenes(config.cargar(self.raiz))   # fase C3: el avance del panel y el "no_empezo"
             except Exception as ex:      # noqa: BLE001

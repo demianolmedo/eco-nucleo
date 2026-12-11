@@ -15,6 +15,7 @@ class PanelFalso:
         self.pid = os.getpid() if pid is None else pid
         self.corriendo = corriendo
         self.cambiar_respuesta = None    # para probar respuestas raras
+        self.sesiones, self.codigos = {}, []
         self._srv = None
 
     def __enter__(self):
@@ -48,6 +49,21 @@ class PanelFalso:
         """"Ahora no" (como="no") o "No ofrecer más" (como="no_ofrecer")."""
         self.si[solicitud["id"]] = [solicitud["huella"], time.time(), como]
 
+    def _sesion(self, q):
+        """El login de un motor que correría el panel en una seudoterminal: pide el código; "bueno-123456" lo termina."""
+        cx = q["conexion"]
+        if q["pregunta"] == "sesion_iniciar":
+            ok = self.si.get(q.get("solicitud"), (None, None, None))[2] is True     # solo con el sí de esa solicitud
+            self.sesiones[cx] = "esperando_codigo" if ok else "fallo"
+        elif q["pregunta"] == "sesion_codigo":
+            self.codigos.append(q["codigo"])
+            self.sesiones[cx] = "lista" if q["codigo"] == "bueno-123456" else "fallo"
+        elif q["pregunta"] == "sesion_cancelar":
+            self.sesiones[cx] = "cancelada"
+        e = self.sesiones.get(cx, "cancelada")
+        return {"version": 1, "nonce": q["nonce"], "conexion": cx, "estado": e, "pide_codigo": e == "esperando_codigo",
+                **({"enlace": "https://claude.ai/oauth/authorize?code=true&client_id=prueba"} if e == "esperando_codigo" else {})}
+
     def _atender(self):
         while True:
             try:
@@ -58,6 +74,9 @@ class PanelFalso:
                 try:
                     q = json.loads(c.recv(4096).split(b"\n")[0])
                     self.preguntas.append(q)
+                    if str(q.get("pregunta", "")).startswith("sesion_"):        # login sin terminal (sesion_panel.py)
+                        c.sendall((json.dumps(self._sesion(q)) + "\n").encode())
+                        continue
                     h, cuando, usado = self.si.get(q["solicitud"], (None, None, None))
                     if usado in ("no", "no_ofrecer"):
                         resp = usado

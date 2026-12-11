@@ -758,3 +758,10 @@ pre.texto-crudo { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; fon
 .herramientas-conector select { flex: none; inline-size: auto; min-inline-size: 9.5rem; }
 .acciones-fila { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--e2); }
 .equipo-maquina .al-motor { margin: var(--e2) 0 0; padding: var(--e2) var(--e3); border-radius: var(--r-tarjeta); background: var(--superficie-2); text-wrap: pretty; }
+
+/* NexOS: motores a pedido y login sin terminal */
+.motores-a-pedido { display: grid; gap: var(--e2); margin-block-end: var(--e5); }
+.lista-motores { display: grid; gap: var(--e2); margin: 0; padding: 0; list-style: none; }
+.motor-a-pedido { display: flex; align-items: center; justify-content: space-between; gap: var(--e3); padding: var(--e3) var(--e4); }
+.motor-a-pedido .texto { display: grid; gap: 2px; }
+.sesion-conexion .fila-codigo { display: flex; align-items: flex-end; gap: var(--e2); flex-wrap: wrap; }

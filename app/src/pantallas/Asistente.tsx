@@ -94,7 +94,7 @@ export function Asistente({ cliente }: { cliente: Cliente }) {
     try { setInstalacion(await cliente.instalarMotor()); } catch { setFalla({ texto: es.errores.nucleo, accion: { texto: es.errores.reintentar, alHacer: () => void instalar() } }); }
   }, [cliente]);
   useEffect(() => {
-    if (!instalacion || !EN_CURSO.has(instalacion.etapa)) return;
+    if (!instalacion || !(EN_CURSO.has(instalacion.etapa) || instalacion.en_la_isla)) return;   // NexOS: también mientras espera la isla
     const r = setInterval(() => { cliente.instalacion().then(setInstalacion).catch(() => {}); }, 300);
     return () => clearInterval(r);
   }, [instalacion, cliente]);
