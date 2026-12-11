@@ -12,7 +12,7 @@ def con_motores():
     d = isla()
     d["capacidades"] += [entrada("motor-claude", tipo="motor", motor="claude", nombre="Claude Code", nivel="fabricante", de="Anthropic",
                                  estado="disponible", version="2.1.330", descarga_mb=384, disco_mb=390, instalada_por="nexos", se_quita=True),
-                         entrada("motor-codex", tipo="motor", motor="codex", nombre="Codex", nivel="fabricante", de="OpenAI", estado="disponible")]
+                         entrada("motor-codex", tipo="motor", motor="codex", nombre="Codex", nivel="fabricante", de="OpenAI", estado="disponible", instalada_por="nexos", se_quita=True)]
     return d
 
 
@@ -74,14 +74,43 @@ class MotoresAPedido(ConServicio):
         os.replace(r + ".tmp", r)
         capacidades.seguir_ordenes(config.cargar(self.cfg.raiz))
 
-    def test_no_se_quita_si_una_cuenta_lo_usa(self):
+    def test_se_quita_si_ningun_agente_piensa_con_el(self):
         d = con_motores()
-        next(c for c in d["capacidades"] if c["id"] == "motor-claude")["estado"] = "prendida"
+        for c in d["capacidades"]:
+            if c.get("tipo") == "motor":
+                c["estado"] = "prendida"
         escribir(self.cfg, d)
-        self.conexiones()
+        with open(self.cfg.r("panel", "conexiones.json"), "w") as f:      # el panel publica una conexión por motor instalado
+            json.dump({"version": 1, "elegida": "claude-casa", "conexiones": [
+                {"id": "claude-casa", "motor": "claude", "origen": "equipo", "etiqueta": "Claude", "estado": "lista"},
+                {"id": "codex-casa", "motor": "codex", "origen": "equipo", "etiqueta": "Codex", "estado": "sin-sesion"}]}, f)
         st, r, _ = self.pedir("POST", "/v1/capacidades/solicitudes", {"accion": "quitar", "capacidades": ["motor-claude"]})
-        self.assertEqual(st, 422, r)
-        self.assertIn("una conexión lo usa", r["error"])
+        self.assertEqual(st, 422, r)                                        # los agentes piensan con Claude
+        self.assertIn("lo usan", r["error"])
+        st, r, _ = self.pedir("POST", "/v1/capacidades/solicitudes", {"accion": "quitar", "capacidades": ["motor-codex"]})
+        self.assertEqual(st, 202, r)                                        # nadie piensa con Codex: se quita (con su conexión)
+
+    def test_cancelar_un_cambio_trabado(self):
+        sol = self.pedir("POST", "/v1/motores/claude/instalar", {})[1]["solicitud"]
+        self.assertEqual(self.pedir("POST", f"/v1/solicitudes/{sol['id']}/cancelar", {})[0], 422)        # todavía no está en curso
+        self.confirmar(sol)
+        st, r, _ = self.pedir("POST", f"/v1/solicitudes/{sol['id']}/cancelar", {})
+        self.assertEqual(st, 202, r)
+        c = r["solicitud"]
+        self.assertEqual((c["tipo"], c["titulo"]), ("cancelar", "Cancelar: Instalar Claude Code"))
+        with open(self.cfg.r("compartido", "solicitudes.json")) as f:
+            self.assertEqual(next(x for x in json.load(f)["solicitudes"] if x["id"] == c["id"])["datos"], {"orden": sol["id"]})
+        self.assertEqual(self.confirmar(c)["estado"], "aplicada")           # sin ejecutor: lo para el panel
+        self.assertEqual(self.pedir("GET", f"/v1/solicitudes/{sol['id']}")[1]["estado"], "en_curso")
+
+    def test_el_id_que_ve_la_app_y_un_enlace_largo(self):
+        self.conexiones()
+        sol = self.pedir("POST", "/v1/conexiones/equipo-claude-casa/sesion", {})[1]["solicitud"]     # el id de GET /v1/conexiones
+        self.confirmar(sol)
+        self.assertEqual(self.pedir("GET", "/v1/conexiones/equipo-claude-casa/sesion")[1]["estado"], "esperando_codigo")
+        largo = "https://claude.ai/oauth/authorize?" + "a=b&" * 400
+        self.assertEqual(sesion_panel._limpia({"conexion": "x", "estado": "esperando_navegador", "enlace": largo[:2000]}, "x")["enlace"], largo[:2000])
+        self.assertNotIn("enlace", sesion_panel._limpia({"conexion": "x", "estado": "esperando_navegador", "enlace": "http://claude.ai/x"}, "x"))
 
     def test_login_sin_terminal_con_el_si_de_la_isla(self):
         self.conexiones()

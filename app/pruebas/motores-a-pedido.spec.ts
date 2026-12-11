@@ -35,3 +35,14 @@ test("cancelar en la isla no abre ningún login", async ({ vigilada: p }) => {
   await p.locator(".confirmar-isla").getByRole("button", { name: "Cancelar" }).click();
   await expect(p.locator("[data-sesion]")).toContainText("Se canceló el inicio de sesión.");
 });
+
+test("un cambio trabado se cancela desde el aviso, con el sí de la isla", async ({ vigilada: p }) => {
+  await p.goto("/?nexos#/cuentas");
+  await p.locator("[data-motores]").getByRole("button", { name: "Bajar Codex" }).click();
+  const cancelar = p.locator(".confirmar-isla [data-cancelar-cambio]");
+  await expect(cancelar).toBeVisible({ timeout: 5_000 });                              // en cola o bajando
+  await cancelar.click();
+  await expect(p.getByText("Cancelar: Instalar Codex").first()).toBeVisible();          // la tarjeta de cancelar en la isla
+  await expect(p.getByText("Cancelado: no se cambió nada.")).toBeVisible({ timeout: 10_000 });
+  await expect(p.locator("[data-motores]")).toContainText("Codex");                     // no quedó instalado
+});

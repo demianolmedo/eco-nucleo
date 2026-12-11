@@ -17,7 +17,7 @@ from . import verificacion
 
 ESTADOS = ("esperando_navegador", "esperando_codigo", "lista", "fallo", "cancelada")
 VENCE_S = 600
-RE_ENLACE = re.compile(r"^https://[A-Za-z0-9.-]{1,80}(/[A-Za-z0-9/._?=&%~:+-]{0,400})?$")
+RE_ENLACE = re.compile(r"^https://[A-Za-z0-9.-]{1,80}(/[A-Za-z0-9/._?=&%~:+-]{0,2048})?$")   # un OAuth largo entra entero
 RE_CODIGO_USUARIO = re.compile(r"^[A-Z0-9]{4}-[A-Z0-9]{4,6}$")
 class _Nombres(dict):
     """El nombre para mostrar de un motor, sin nombrarlo acá (solo los adaptadores nombran a un motor)."""

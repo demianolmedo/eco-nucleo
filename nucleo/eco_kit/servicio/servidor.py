@@ -31,7 +31,8 @@ RUTAS_ASISTENTE = {("GET", "/v1/estado"), ("GET", "/v1/motores"), ("POST", "/v1/
                    ("POST", "/v1/telegram/detectar"), ("POST", "/v1/telegram/confirmar"), ("POST", "/v1/credenciales"),
                    ("GET", "/v1/plan"), ("POST", "/v1/plan/aprobar"), ("POST", "/v1/plan/aplicar"), ("GET", "/v1/eventos"),
                    # fase C3: el primer plan del asistente también espera el sí de la isla
-                   ("GET", "/v1/solicitudes/{sol}"), ("POST", "/v1/solicitudes/{sol}/aviso"), ("POST", "/v1/solicitudes/{sol}/descartar")}
+                   ("GET", "/v1/solicitudes/{sol}"), ("POST", "/v1/solicitudes/{sol}/aviso"), ("POST", "/v1/solicitudes/{sol}/descartar"),
+                   ("POST", "/v1/solicitudes/{sol}/cancelar")}
 
 
 # En NexOS, solo con la sesión de la app (el pase), nunca con la llave sola (auditoría final, A4)

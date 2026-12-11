@@ -29,7 +29,9 @@ UNIDAD = "nexos-panel.service"
 ORIGENES_UNIDAD = ("/etc/systemd/user/", "/nix/store/", "/run/current-system/", "/etc/static/systemd/user/")
 TIPOS = ("plan", "asignar", "aceptar", "instalar", "quitar", "prender", "apagar", "actualizar", "permiso", "deshacer", "vigia", "vigia_borrar",
          "aprobacion", "tarea",      # auditoría final, A4: dar un permiso a un agente y dejar una tarea corriendo
-         "sesion")                  # iniciar sesión en un motor de una conexión del panel (login sin terminal)
+         "sesion",                  # iniciar sesión en un motor de una conexión del panel (login sin terminal)
+         "cancelar")                # M4: cancelar un cambio trabado; sin ejecutor: con el sí, el panel para la unidad él mismo
+SIN_EJECUTOR = ("cancelar",)
 CON_DATOS = TIPOS   # auditoría final, A1: todas llevan "datos" (el panel escribe la tarjeta desde ahí y comprueba la huella)
 ESTADOS = ("esperando", "aplicada", "rechazada", "descartada", "vencida", "fallo")
 RE_ID = r"s-[0-9a-f]{12}"
@@ -331,7 +333,10 @@ def resolver(cfg, sid, ahora=None, ctx=None):
     _escribir_atomico(_ruta_interna(cfg), d, 0o600)
     try:
         ACTUAL.id, ACTUAL.huella = s["id"], s["huella"]
-        res = _ejecutores[s["tipo"]](cfg, s["datos"], ctx)
+        if s["tipo"] in SIN_EJECUTOR:     # lo hace el panel con su propio sí (por ejemplo, cancelar un cambio trabado)
+            res = {"lo_hace": "panel"}
+        else:
+            res = _ejecutores[s["tipo"]](cfg, s["datos"], ctx)
         if isinstance(res, dict) and res.get("_estado"):     # una orden para el panel: sigue "en_curso" hasta que él termine
             s.update(estado=res["_estado"], ordenada=_iso(ahora), ordenada_t=ahora or time.time())
         else:

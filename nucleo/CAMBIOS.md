@@ -4,6 +4,13 @@
 Base: copia del kit 1.2.3b (`biblioteca-compartida/kit-ecosistema-empresa-1.2.3b/`, sin `anterior-*` ni
 `.antes-*`). El kit de origen no se modificó. Todo lo de abajo es solo de esta copia.
 
+### NexOS: ajustes de los motores a pedido y cancelar un cambio trabado (10-dic-2026)
+- Quitar un motor mira si algún agente piensa con él (no si existe su conexión, que el panel publica siempre).
+- Las rutas de login aceptan el id que ve la app (`<origen>-<id>`); antes la app no podía iniciar sesión en una conexión del panel.
+- El enlace del login acepta hasta 2048 caracteres de camino.
+- M4: `POST /v1/solicitudes/{id}/cancelar` y la solicitud tipo `cancelar` (sin ejecutor: la cumple el panel); en la app, "Cancelar" en el aviso del avance.
+- Pruebas: `test_motores_a_pedido.py` (+2 y una rehecha); en la app, `motores-a-pedido.spec.ts` (+1).
+
 ### NexOS: motores a pedido y login sin terminal (10-dic-2026)
 - **Motores a pedido:** Claude Code y Codex como capacidad tipo "motor", por la puerta única y solo a pedido de la persona; el asistente y Cuentas los bajan con la tarjeta de la isla y el avance.
 - **Login sin terminal:** el panel corre el login de su conexión; el núcleo se lo pide por el socket verificado, con una solicitud `sesion` que pasa por la isla. El código pegado solo pasa (no se guarda); la sesión vence a los 10 minutos.

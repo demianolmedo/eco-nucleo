@@ -41,6 +41,10 @@ export function ConfirmarEnIsla({ cliente }: { cliente: Cliente }) {
             {!avance && (sol.detalle?.length ?? 0) > 4 && <span className="apoyo">{I.mas.replace("{n}", String((sol.detalle?.length ?? 0) - 4))}</span>}
           </div>
           {!avance && <Boton chico disabled={cancelando} onClick={() => { setCancelando(true); void cliente.descartarSolicitud(sol.id).catch(() => setCancelando(false)); }}>{I.cancelar}</Boton>}
+          {/* M4: un cambio trabado (en cola, instalando o quitando) se cancela también con el sí de la isla */}
+          {avance && ej && ["en_cola", "instalando", "quitando"].includes(ej.estado) && (
+            <Boton chico disabled={cancelando} data-cancelar-cambio onClick={() => { setCancelando(true); void cliente.cancelarCambio(sol.id).catch(() => {}).finally(() => setCancelando(false)); }}>{I.cancelar}</Boton>
+          )}
         </>
       )}
     </div>

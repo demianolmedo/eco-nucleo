@@ -444,7 +444,7 @@ export const PlanCapacidad = z.object({
 /** Fase C3: una solicitud que espera el sí de la persona en la isla (verificado por el núcleo con el panel). */
 export const Solicitud = z.object({
   id: z.string().regex(/^s-[0-9a-f]{12}$/),
-  tipo: z.enum(["plan", "asignar", "aceptar", "instalar", "quitar", "prender", "apagar", "actualizar", "permiso", "deshacer", "vigia", "vigia_borrar", "aprobacion", "tarea", "sesion"]),
+  tipo: z.enum(["plan", "asignar", "aceptar", "instalar", "quitar", "prender", "apagar", "actualizar", "permiso", "deshacer", "vigia", "vigia_borrar", "aprobacion", "tarea", "sesion", "cancelar"]),
   titulo: z.string().max(120), detalle: z.array(z.string().max(200)).max(20).nullable().optional(),
   huella: z.string().regex(/^[0-9a-f]{64}$/), pide: z.string().max(80).nullable().optional(),
   creada: z.string().max(40), vence: z.string().max(40),

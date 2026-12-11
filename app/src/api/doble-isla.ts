@@ -41,5 +41,13 @@ export function crearIslaDoble(op: { espera?: boolean }) {
       if (x.s.estado === "esperando") x.s = { ...x.s, estado: "descartada" };
       return { ...x.s };
     },
+    /** M4: con el sí de la isla, el panel para el cambio trabado: la solicitud original termina en "fallo". */
+    pararCambio(id: string) {
+      const x = solicitudes.get(id);
+      if (!x) throw new Error("404 no existe");
+      x.pasos = undefined;
+      x.s = { ...x.s, estado: "fallo", motivo: "cancelado", ejecucion: { estado: "fallo", error: "cancelado" } };
+    },
+    titulo: (id: string) => solicitudes.get(id)?.s.titulo ?? "",
   };
 }

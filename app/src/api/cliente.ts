@@ -217,7 +217,7 @@ export function transporteDoble(op?: OpcionesDoble & { asistente?: BanderasAsist
       // NexOS, motores a pedido: el motor se baja por la puerta (tarjeta en la isla; lo instala el sistema)
       if (ruta === "/v1/capacidades/solicitudes" && (cuerpo as { capacidades?: string[] }).capacidades?.[0] === "motor-codex")
         return tarde(() => isla.solicitar("instalar", "Instalar Codex", ["Codex (motor, del fabricante)", "Pesa 120 MB para bajar"], () => cue.bajarCodex(),
-          [{ estado: "en_cola" }, { estado: "instalando", etapa: "bajando", avance: 50 }, { estado: "instalando", etapa: "aplicando" }]));
+          [{ estado: "en_cola" }, ...[10, 20, 30, 40, 50, 60, 70, 80, 90].map((avance) => ({ estado: "instalando" as const, etapa: "bajando" as const, avance })), { estado: "instalando", etapa: "aplicando" }]));
       const sx = /^\/v1\/conexiones\/([a-z0-9-]+)\/sesion(\/codigo)?$/.exec(ruta);
       if (sx && sx[2]) return tarde(() => cue.sesionPanel.codigo(sx[1], (cuerpo as { codigo: string }).codigo));
       if (sx) return tarde(() => isla.solicitar("sesion", `Iniciar sesión: ${sx[1]}`, ["Se abre el inicio de sesión oficial"], () => cue.sesionPanel.abrir(sx[1])));
@@ -231,6 +231,8 @@ export function transporteDoble(op?: OpcionesDoble & { asistente?: BanderasAsist
       if (ci) return tarde(() => d.pedirInstalar(ci[1]));
       const acp = /^\/v1\/capacidades\/([a-z0-9][a-z0-9._-]{0,60})\/aceptar$/.exec(ruta);
       if (acp) return tarde(() => { const c = d.asignaciones.puedeAceptar(acp[1]); return conIsla("aceptar", `Aceptar la skill ${c.nombre}`, [], () => d.asignaciones.aceptar(acp[1])); });
+      const sc = /^\/v1\/solicitudes\/(s-[0-9a-f]{12})\/cancelar$/.exec(ruta);
+      if (sc) return tarde(() => isla.solicitar("cancelar", `Cancelar: ${isla.titulo(sc[1])}`, ["Se detiene lo que está haciendo el sistema"], () => isla.pararCambio(sc[1])));
       const sd = /^\/v1\/solicitudes\/(s-[0-9a-f]{12})\/descartar$/.exec(ruta);
       if (sd) return tarde(() => isla.descartar(sd[1]), 0);
       if (ruta === "/v1/maquina/borrar") return tarde(() => {
@@ -459,6 +461,11 @@ export function crearCliente(t: Transporte) {
     async borrarEquipo(que: "todo" | string) {
       if (que !== "todo" && !/^\d{4}-\d{2}-\d{2}$/.test(que)) throw new ErrorNucleo("pedido", "día inválido");
       await esperarIsla(validar(EnLaIsla, await t.post("/v1/maquina/borrar", { borrar: que })).solicitud);
+    },
+    /** M4: cancelar un cambio trabado (en cola o en curso). Arma la solicitud "cancelar" y espera el sí de la isla. */
+    async cancelarCambio(id: string) {
+      if (!/^s-[0-9a-f]{12}$/.test(id)) throw new ErrorNucleo("pedido", "solicitud inválida");
+      await esperarIsla(validar(EnLaIsla, await t.post(`/v1/solicitudes/${id}/cancelar`, {})).solicitud);
     },
     async descartarSolicitud(id: string) {
       if (!/^s-[0-9a-f]{12}$/.test(id)) throw new ErrorNucleo("pedido", "solicitud inválida");

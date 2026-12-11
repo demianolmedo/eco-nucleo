@@ -110,6 +110,23 @@ def validar(d, nombres_agentes=None):
     return {"elegida": elegida, "conexiones": res, "esperando_ok": ok}, problemas
 
 
+def agentes_con_motor(cfg, motor, a_pedido):
+    """Los agentes que piensan con ese motor: los que lo tienen en su configuración (o el de fábrica) y, a pedido, todos si
+    la conexión elegida del panel es de ese motor (los pedidos de la isla corren con la elegida)."""
+    from ..motores import base as motores
+    res = {a["nombre"] for a in cfg.agentes if (a.get("motor") or motores.por_defecto()) == motor}
+    p = leer(cfg)
+    e = elegida(p) if p else None
+    if a_pedido and e is not None and e.get("motor") == motor:
+        res |= set(cfg.nombres())
+    return sorted(res)
+
+
+def id_publico(c):
+    """El id con que la app ve una conexión del panel (GET /v1/conexiones y /v1/cuentas): "<origen>-<id>"."""
+    return f"{c['origen']}-{c['id']}"[:40]
+
+
 def panel_trae(cfg, motor):
     """¿El panel trae una conexión de ese motor? (panel/conexiones.json)"""
     p = leer(cfg)
@@ -189,7 +206,7 @@ def publicas(cfg, a_pedido):
     for c in p["conexiones"]:
         es_ella = e is not None and c["id"] == e["id"]
         usan = sorted(cfg.nombres()) if es_ella and a_pedido else []
-        res.append({"id": f"{c['origen']}-{c['id']}"[:40], "tipo": TIPO_DE_ORIGEN[c["origen"]], "etiqueta": (c["etiqueta"] or c["id"])[:40],
+        res.append({"id": id_publico(c), "tipo": TIPO_DE_ORIGEN[c["origen"]], "etiqueta": (c["etiqueta"] or c["id"])[:40],
                     "motor": c["motor"], "origen": c["origen"], "estado": c["estado"], "modelo": c["modelo"], **({"avance": c["avance"]} if "avance" in c else {}),
                     "papel": "principal" if es_ella else "respaldo", "elegida": es_ella, "en_uso": bool(usan), "agentes": usan,
                     "suscripcion": False, "solo_lectura": True})

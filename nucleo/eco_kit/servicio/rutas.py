@@ -534,7 +534,8 @@ def _conexion_panel(cfg, cid=None, motor=None):
     """La conexión del panel (por id, o la primera de ese motor). 404 si no está."""
     from ..comun import conexiones
     p = conexiones.leer(cfg) or {"conexiones": []}
-    c = next((x for x in p["conexiones"] if (cid and x["id"] == cid) or (not cid and x.get("motor") == motor)), None)
+    # la app ve el id como "<origen>-<id>" (GET /v1/conexiones); el panel, el suyo: se aceptan los dos
+    c = next((x for x in p["conexiones"] if (cid and cid in (x["id"], conexiones.id_publico(x))) or (not cid and x.get("motor") == motor)), None)
     if not c:
         raise Respuesta(404 if cid else 409, {"error": "no existe esa conexión" if cid else "el panel todavía no tiene una cuenta de ese motor"})
     return c
@@ -1493,9 +1494,13 @@ def r_capacidades_solicitud(srv, p, q, b):
         if acc not in ("instalar", "quitar", "actualizar") or len(caps) != 1:
             raise Respuesta(422, {"error": "un motor se instala, se quita o se actualiza, de a uno"})
         if acc == "quitar":
-            from ..comun import conexiones
-            if conexiones.panel_trae(cfg, caps[0]["motor"]):
-                raise Respuesta(422, {"error": f"{caps[0]['nombre']}: una conexión lo usa; primero quitá esa cuenta"})
+            # el panel publica una conexión por cada motor instalado: lo que importa es si algún AGENTE piensa con él (su
+            # motor o la conexión elegida); si nadie lo usa, se quita y su conexión se va con el motor
+            from ..comun import apedido, conexiones
+            usan = conexiones.agentes_con_motor(cfg, caps[0]["motor"], apedido.activo())
+            if usan:
+                nombre = {a["nombre"]: a["identidad"]["nombre_visible"] for a in cfg.agentes}
+                raise Respuesta(422, {"error": f"{caps[0]['nombre']}: lo usa{'n' if len(usan) > 1 else ''} {', '.join(nombre.get(n, n) for n in usan)[:120]}"})
         b = {**b, "para": None}
     if acc == "permiso":
         return _solicitar_permiso(cfg, caps, b, pide)
@@ -1831,6 +1836,20 @@ def r_solicitud_aviso(srv, p, q, b):
         raise Respuesta(404, {"error": "no existe esa solicitud"})
 
 
+def r_solicitud_cancelar_cambio(srv, p, q, b):
+    """M4: cancelar un cambio trabado (una orden del panel en cola o en curso). Arma una solicitud "cancelar" con datos
+    {"orden": id}; con el sí de la isla, el panel para la unidad él mismo (el núcleo no ejecuta nada)."""
+    from ..comun import verificacion
+    cfg = _cfg(srv)
+    s = verificacion.obtener(cfg, p["sol"])
+    if not s:
+        raise Respuesta(404, {"error": "no existe esa solicitud"})
+    if s["estado"] not in ("en_curso", "aplicando"):
+        raise Respuesta(422, {"error": "ese cambio no está en curso"})
+    sol = verificacion.crear(cfg, "cancelar", {"orden": s["id"]}, f"Cancelar: {s['titulo']}"[:120], ["Se detiene lo que está haciendo el sistema"])
+    raise Respuesta(202, {"solicitud": sol, "estado": "en_la_isla"})
+
+
 def r_solicitud_descartar(srv, p, q, b):
     from ..comun import verificacion
     try:
@@ -2156,6 +2175,7 @@ TABLA = [
     ("GET", "/v1/solicitudes/{sol}", r_solicitud, None, ()),
     ("POST", "/v1/solicitudes/{sol}/aviso", r_solicitud_aviso, {}, ()),
     ("POST", "/v1/solicitudes/{sol}/descartar", r_solicitud_descartar, {}, ()),
+    ("POST", "/v1/solicitudes/{sol}/cancelar", r_solicitud_cancelar_cambio, {}, ()),
     ("GET", "/v1/capacidades/{cap}/agentes", r_capacidad_agentes, None, ()),
     ("PUT", "/v1/capacidades/{cap}/agentes", r_capacidad_dar, DAR_CAPACIDAD, ()),
     ("GET", "/v1/agentes/{n}/capacidades", r_agente_capacidades, None, ()),
