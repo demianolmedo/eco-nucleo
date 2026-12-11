@@ -1,0 +1,223 @@
+{
+  "_nota": "Esquema descriptivo de config.json (versión 1; campos de 1.1.0 marcados). La validación la hace eco_kit/comun/config.py: `eco instalar validar`.",
+  "esquema": {
+    "tipo": "entero",
+    "obligatorio": true,
+    "valor": 1
+  },
+  "empresa": {
+    "nombre": {
+      "tipo": "texto",
+      "obligatorio": true
+    },
+    "slug": {
+      "tipo": "texto",
+      "obligatorio": true,
+      "formato": "minúsculas, números y guiones; 2 a 31 caracteres"
+    },
+    "zona_horaria": {
+      "tipo": "texto",
+      "obligatorio": true,
+      "formato": "nombre IANA, por ejemplo America/Guatemala"
+    },
+    "franja_quieta": {
+      "tipo": "lista de dos horas HH:MM",
+      "por_defecto": [
+        "02:00",
+        "05:00"
+      ]
+    }
+  },
+  "raiz": {
+    "tipo": "ruta",
+    "por_defecto": "~/ecosistema-<slug>"
+  },
+  "dueno": {
+    "nombre": {
+      "tipo": "texto",
+      "obligatorio": true
+    },
+    "telegram_id": {
+      "tipo": "entero",
+      "obligatorio": true,
+      "nota": "1.1.0: opcional (0 o ausente) si avisos.canal es ninguno y ningún agente tiene bot"
+    }
+  },
+  "coordinador": {
+    "tipo": "texto",
+    "obligatorio": true,
+    "nota": "nombre del único agente con rol coordinador"
+  },
+  "agentes[]": {
+    "_tope": 8,
+    "nombre": {
+      "tipo": "texto",
+      "obligatorio": true,
+      "formato": "minúsculas, números y guiones"
+    },
+    "rol": {
+      "tipo": "coordinador | area | auditor",
+      "obligatorio": true
+    },
+    "funcion": {
+      "tipo": "texto",
+      "obligatorio": true
+    },
+    "modelo": {
+      "tipo": "alias de modelo",
+      "por_defecto": "opus"
+    },
+    "llave_tipo": {
+      "tipo": "suscripcion | api",
+      "por_defecto": "suscripcion"
+    },
+    "cupo": {
+      "tipo": "etiqueta de cuenta",
+      "por_defecto": "cuenta-principal"
+    },
+    "canal": {
+      "tipo": "telegram | ninguno",
+      "por_defecto": "telegram; ninguno para el auditor"
+    },
+    "permisos_extra": {
+      "tipo": "lista de {herramienta, patron}",
+      "por_defecto": []
+    },
+    "limpieza_nocturna": {
+      "tipo": "booleano",
+      "por_defecto": true
+    },
+    "admin": {
+      "tipo": "booleano",
+      "por_defecto": false,
+      "nota": "1.1.0: a lo sumo uno, nunca el auditor; permite todo dentro del usuario"
+    },
+    "admin_web": {
+      "tipo": "booleano",
+      "por_defecto": true,
+      "nota": "1.1.0: solo para el admin; false cierra su web"
+    },
+    "mcp_propios": {
+      "tipo": "booleano",
+      "por_defecto": false,
+      "nota": "1.1.0: MCP del .mcp.json de su carpeta, sin pedir permiso"
+    }
+  },
+  "personas[]": {
+    "id": {
+      "tipo": "texto",
+      "obligatorio": true
+    },
+    "nombre": {
+      "tipo": "texto",
+      "obligatorio": true
+    },
+    "agente": {
+      "tipo": "nombre de un agente",
+      "obligatorio": true
+    },
+    "area": {
+      "tipo": "texto"
+    },
+    "cargo": {
+      "tipo": "texto"
+    },
+    "reporta_a": {
+      "tipo": "id de persona"
+    },
+    "telegram_id": {
+      "tipo": "entero"
+    }
+  },
+  "datos[]": {
+    "nombre": {
+      "obligatorio": true
+    },
+    "tipo": {
+      "tipo": "postgres | mysql | sqlite | carpeta | servicio",
+      "obligatorio": true
+    },
+    "credencial_en": {
+      "tipo": "ruta",
+      "obligatorio": true
+    },
+    "agentes": {
+      "tipo": "lista de nombres"
+    }
+  },
+  "mantenimiento": {
+    "guardia_min": 30,
+    "medicion": "08:30",
+    "prueba": "09:00",
+    "indice_lineas": 200,
+    "indice_kb": 25,
+    "a2a_por_hora": 30,
+    "plazo_entrega_min": 30,
+    "atraso_tarea_h": 6,
+    "a2a_dias": 90,
+    "disco_min_gb": 5,
+    "colgado_min": 20
+  },
+  "permisos": {
+    "plazo_coordinador_min": 30,
+    "vencimiento_h": 24,
+    "una_vez_min": 60,
+    "abiertos_max": 10
+  },
+  "actualizaciones": {
+    "modo": "automatico | con-aprobacion",
+    "fuente": "dirección del canal de versiones (vacío: solo paquetes dejados en entrada/)",
+    "hora": "03:30"
+  },
+  "requisitos": {
+    "claude_code_min": "2.1.323"
+  },
+  "arranque": {
+    "modo": {
+      "tipo": "gui | sistema",
+      "por_defecto": "gui"
+    },
+    "usuario": {
+      "tipo": "usuario de macOS",
+      "nota": "obligatorio en modo sistema"
+    },
+    "log": {
+      "tipo": "ruta absoluta fuera de la raíz",
+      "nota": "obligatoria en modo sistema"
+    },
+    "marca": {
+      "tipo": "ruta absoluta",
+      "por_defecto": ""
+    },
+    "marca_max_min": {
+      "tipo": "entero",
+      "por_defecto": 3
+    }
+  },
+  "llave_compartida": {
+    "tipo": "booleano",
+    "por_defecto": false,
+    "nota": "1.1.0: una llave del modelo para todos; la REPETIDA pasa a aviso"
+  },
+  "avisos": {
+    "canal": {
+      "tipo": "telegram | ninguno",
+      "por_defecto": "telegram",
+      "nota": "1.1.0"
+    },
+    "api_base": {
+      "tipo": "url",
+      "por_defecto": "https://api.telegram.org"
+    },
+    "pendientes_publico": {
+      "tipo": "ruta absoluta fuera de la raíz",
+      "obligatorio": false,
+      "nota": "1.1.2: el latido deja ahí 'pendientes del dueño: N' con permisos 644, para que otro usuario lo lea sin entrar a la raíz"
+    }
+  },
+  "claude_entorno": {
+    "tipo": "objeto {VARIABLE: texto}",
+    "por_defecto": {},
+    "nota": "1.1.0: no pisa HOME, PATH, CLAUDE_CONFIG_DIR, ECO_* ni la llave"
+  }
+}

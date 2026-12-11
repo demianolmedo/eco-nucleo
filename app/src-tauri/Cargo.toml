@@ -1,0 +1,39 @@
+[package]
+name = "agentesnexo-app"
+version = "0.1.0"
+description = "Ventana de escritorio de la app (fase 2: esqueleto; fase 9: núcleo adentro y actualizaciones firmadas)"
+edition = "2021"
+rust-version = "1.85"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "agentesnexo_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "=2.7.6", features = [] }
+
+[dependencies]
+tauri = { version = "=2.12.7", features = [] }
+tauri-plugin-opener = "=2.7.3"
+# fase 9: el actualizador oficial de Tauri. Verifica la firma (minisign, ed25519) del paquete ANTES de instalarlo.
+tauri-plugin-updater = "=2.14.1"
+serde_json = "=1.0.154"  # lo usa tauri::generate_context! con la configuración del actualizador
+serde = { version = "=1.0.229", features = ["derive"] }
+
+[dev-dependencies]
+# fase 9: la prueba de la firma usa la misma verificación que el actualizador (minisign, ed25519)
+minisign-verify = "=0.3.0"
+base64 = "=0.21.7"
+
+[target.'cfg(windows)'.dependencies]
+# fase 9: llave del dueño en el Administrador de credenciales y bytes al azar del sistema (ya en el árbol por el anfitrión)
+windows-sys = { version = "=0.59.0", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_Security_Cryptography"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

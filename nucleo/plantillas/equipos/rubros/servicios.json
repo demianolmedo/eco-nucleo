@@ -1,0 +1,154 @@
+{
+ "version": 1,
+ "id": "servicios",
+ "nombre": "Servicios profesionales",
+ "resumen": "Clientes, plazos y facturación",
+ "agentes": [
+  {
+   "clave": "coordinador",
+   "rol": "coordinador",
+   "nombre_visible": "Coordinador",
+   "funcion": "Reparte el trabajo y te avisa",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [],
+   "reglas": [
+    "Recibes los pedidos del dueño, los repartes al agente que corresponde y le avisas cuando algo está listo.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "clientes",
+   "rol": "area",
+   "nombre_visible": "Clientes",
+   "funcion": "Consultas nuevas, propuestas y seguimiento",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [],
+   "reglas": [
+    "Cada propuesta queda con su fecha de envío.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "plazos",
+   "rol": "area",
+   "nombre_visible": "Plazos",
+   "funcion": "Vencimientos y entregas",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [
+    "calendario"
+   ],
+   "reglas": [
+    "Llevas cada vencimiento con su fecha y su responsable.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "administracion",
+   "rol": "area",
+   "nombre_visible": "Administración",
+   "funcion": "Horas, facturas y cobros",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [
+    "planillas"
+   ],
+   "reglas": [
+    "Llevas las facturas por emitir y los cobros atrasados.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  }
+ ],
+ "tareas": [
+  {
+   "clave": "vencimientos",
+   "agente": "plazos",
+   "cron": "0 8 * * 1-5",
+   "titulo": "Vencimientos de la semana",
+   "texto": "Arma la lista de vencimientos de los próximos 7 días de {negocio}. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "propuestas",
+   "agente": "clientes",
+   "cron": "0 9 * * 1",
+   "titulo": "Propuestas sin respuesta",
+   "texto": "Junta las propuestas enviadas que siguen sin respuesta. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "facturas",
+   "agente": "administracion",
+   "cron": "0 16 * * 5",
+   "titulo": "Facturas y cobros",
+   "texto": "Arma la lista de facturas por emitir y de cobros atrasados. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "resumen-mes",
+   "agente": "administracion",
+   "cron": "0 9 25 * *",
+   "titulo": "Resumen del mes",
+   "texto": "Prepara el resumen del mes con lo facturado y lo pendiente. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  }
+ ],
+ "preguntas": [
+  {
+   "clave": "negocio",
+   "texto": "¿Cómo se llama el estudio?",
+   "tipo": "texto",
+   "max": 40,
+   "obligatoria": true
+  },
+  {
+   "clave": "dedicacion",
+   "texto": "¿A qué se dedican?",
+   "tipo": "opciones",
+   "opciones": [
+    "Contable",
+    "Legal",
+    "Consultoría",
+    "Otro"
+   ]
+  },
+  {
+   "clave": "personas",
+   "texto": "¿Cuántas personas son?",
+   "tipo": "texto",
+   "max": 20
+  },
+  {
+   "clave": "plazos",
+   "texto": "¿Dónde anotan los plazos?",
+   "tipo": "texto",
+   "max": 60
+  }
+ ]
+}

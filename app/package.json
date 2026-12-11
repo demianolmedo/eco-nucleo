@@ -1,0 +1,47 @@
+{
+  "name": "agentesnexo-app",
+  "private": true,
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "tauri": "tauri",
+    "test": "vitest run",
+    "e2e": "playwright test --project=webkit --project=chromium",
+    "contraste": "node scripts/contraste.mjs",
+    "textos": "node scripts/revisar-textos.mjs",
+    "ci": "node scripts/ci.mjs",
+    "marca": "node scripts/marca.mjs",
+    "captura": "vite build -c vite.captura.config.ts",
+    "captura:recorrido": "vite build -c vite.recorrido.config.ts"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.12.5",
+    "@tauri-apps/plugin-opener": "2.7.3",
+    "geist": "1.9.2",
+    "gsap": "3.15.1",
+    "lucide-react": "1.82.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "@tauri-apps/cli": "2.12.6",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "jsdom": "31.0.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

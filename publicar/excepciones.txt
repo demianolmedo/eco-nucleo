@@ -1,0 +1,5 @@
+# Lo que sí puede aparecer en lo público de agentesnexo-app (lo lee el control de NexOS). Una línea: "patrón (regex)  # motivo".
+/Users/Shared  # carpeta del sistema de macOS donde vive la raíz de cada usuario: no es de una persona
+128x128@2x\.png  # nombre de un ícono de Tauri, no un correo
+cliente@ejemplo\.com  # correo inventado en una prueba de la política
+http://192\.168\.1\.1/|http://100\.64\.0\.1/  # casos de la prueba de red interna (E9): la política los tiene que negar

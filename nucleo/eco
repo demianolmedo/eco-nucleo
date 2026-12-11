@@ -1,0 +1,19 @@
+#!/bin/sh
+# eco: comando único del núcleo (lanzador, fase 9). El código está en eco.py. Busca el Python así, en orden:
+#   1. $ECO_PYTHON (pruebas);
+#   2. el embebido de la app: <carpeta de eco>/../python/bin/python3 (en la app, Resources/python; en una raíz instalada,
+#      <raíz>/python, que la app enlaza a su Python al arrancar);
+#   3. /usr/bin/python3 (el del sistema, como el kit; en una Mac sin las herramientas de línea de comandos no existe de verdad);
+#   4. solo en Linux, el python3 del PATH.
+# Así los hooks y el latido, que llaman a <raíz>/kit/eco, no necesitan nada instalado en la máquina.
+D=$(dirname "$0")
+case "$D" in /*) ;; *) D="$(pwd)/$D" ;; esac
+for P in "$ECO_PYTHON" "$D/../python/bin/python3" /usr/bin/python3; do
+  if [ -n "$P" ] && [ -x "$P" ]; then exec "$P" "$D/eco.py" "$@"; fi
+done
+# 4. Solo en Linux (pedido 1 de NexOS): el python3 del PATH. En NixOS no hay /usr/bin/python3; está en /run/current-system/sw/bin.
+if [ "$(uname -s)" = Linux ]; then
+  P=$(command -v python3) && exec "$P" "$D/eco.py" "$@"
+fi
+echo "eco: no encuentro Python (ni el de la app ni /usr/bin/python3)" >&2
+exit 2

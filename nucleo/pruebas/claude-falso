@@ -1,0 +1,253 @@
+#!/bin/sh
+''':'
+# Mac: /usr/bin/python3, como siempre. Linux sin /usr/bin/python3 (NixOS, pedido 1 de NexOS): el python3 del PATH.
+P=/usr/bin/python3; [ -x "$P" ] || P=python3
+exec "$P" "$0" "$@"
+'''
+"""claude-falso: sustituto de Claude Code para probar el kit sin gastar tokens.
+
+Imita el contrato que lee eco_kit/mac/claude_estado.py (medido contra Claude Code 2.1.323, ETAPA-0.md):
+- dibuja el cuadro de entrada entre dos reglas y, con un turno en curso, la leyenda "esc to interrupt";
+- escribe <CLAUDE_CONFIG_DIR>/sessions/<pid>.json con status idle o busy;
+- acepta texto pegado con corchetes y Enter; /clear corre el hook SessionStart del perfil;
+- deja una transcripción en <CLAUDE_CONFIG_DIR>/projects/<carpeta>/<sesión>.jsonl;
+- antes de "ejecutar" una orden pasa por el hook PreToolUse del perfil, igual que Claude Code.
+
+Guion (según el texto que recibe):
+  EJECUTA: <orden>        simula una orden de Bash (pasa por el hook de permisos)
+  RESPONDE                si el mensaje trae [ECO de=X id=N], contesta con `eco decir X --respuesta-a N ...`
+  CUELGATE                queda ocupado hasta recibir Escape
+  ...handoff...           reescribe su handoff_latest.md (válido, salvo FALSO_HANDOFF_MALO=1)
+Variables: FALSO_OCUPADO (segundos por turno, 1.0 por defecto).
+"""
+import json, os, re, select, signal, subprocess, sys, termios, time, tty, uuid
+
+args = sys.argv[1:]
+perfil = {}
+if "--settings" in args:
+    try:
+        perfil = json.load(open(args[args.index("--settings") + 1]))
+    except (OSError, ValueError):
+        perfil = {}
+CFG = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+# fase 5: `auth status` y `auth login` como los vio la fase 1 (S5). El código "bueno" es cualquiera que no empiece con
+# "malo"; con FALSO_LOGIN_SOLO=1 la sesión queda iniciada sin código (como si el navegador volviera solo).
+if args[:1] == ["auth"]:
+    AUTH = os.path.join(CFG, "falso-auth.json")
+    if args[1:2] == ["status"]:
+        try:
+            print(json.dumps(json.load(open(AUTH))))
+        except (OSError, ValueError):
+            print(json.dumps({"loggedIn": False, "authMethod": "none"}))
+        sys.exit(0)
+    if args[1:2] == ["login"]:
+        os.makedirs(CFG, exist_ok=True)
+        def iniciada():
+            with open(AUTH, "w") as f:
+                json.dump({"loggedIn": True, "authMethod": "claude.ai"}, f)
+        print("Browser didn't open? Use the URL below to sign in (c to copy)", flush=True)
+        if os.environ.get("FALSO_LOGIN_SOLO") == "1":
+            time.sleep(1.0)
+            iniciada()
+            sys.exit(0)
+        print("Paste code here if prompted > ", end="", flush=True)
+        linea = sys.stdin.readline().strip()
+        if not linea or linea.startswith("malo"):
+            print("Login failed", flush=True)
+            sys.exit(1)
+        iniciada()
+        print("Login successful", flush=True)
+        sys.exit(0)
+    sys.exit(2)
+CWD = os.getcwd()
+SID = str(uuid.uuid4())
+PROY = os.path.join(CFG, "projects", re.sub(r"[^A-Za-z0-9]", "-", os.path.realpath(CWD)))
+os.makedirs(os.path.join(CFG, "sessions"), exist_ok=True)
+os.makedirs(os.path.join(PROY, "memory"), exist_ok=True)
+ESTADO = os.path.join(CFG, "sessions", f"{os.getpid()}.json")
+TRANS = os.path.join(PROY, f"{SID}.jsonl")
+OCUPADO_S = float(os.environ.get("FALSO_OCUPADO", "1.0"))
+historia, entrada, ocupado_hasta, colgado = [f"claude-falso · {os.environ.get('ECO_AGENTE', '?')} · {'continúa' if '--continue' in args else 'nueva'}"], "", 0.0, False
+
+
+def poner_estado(st):
+    with open(ESTADO + ".tmp", "w") as f:
+        json.dump({"pid": os.getpid(), "sessionId": SID, "cwd": CWD, "status": st, "name": os.environ.get("ECO_AGENTE", "falso"),
+                   "kind": "interactive", "version": "falso", "updatedAt": int(time.time() * 1000)}, f)
+    os.replace(ESTADO + ".tmp", ESTADO)
+
+
+def anotar(tipo, texto):
+    with open(TRANS, "a") as f:
+        f.write(json.dumps({"type": tipo, "text": texto, "ts": time.time()}, ensure_ascii=False) + "\n")
+    for linea in texto.splitlines() or [""]:
+        historia.append(("❯ " if tipo == "user" else "⏺ ") + linea)
+    del historia[:-30]
+
+
+def ocupado():
+    return colgado or time.time() < ocupado_hasta
+
+
+ultimo_dibujo = ""
+
+
+def dibujar():
+    regla = "─" * 100
+    pie = "  ⏵⏵ don't ask on (shift+tab to cycle)" + (" · esc to interrupt" if ocupado() else "")
+    global ultimo_dibujo
+    cuadro = "\r\n".join(historia[-20:] + ["", regla, "❯ " + entrada.replace("\n", "\r\n  "), regla, pie]) + "\r\n"
+    if cuadro != ultimo_dibujo:
+        ultimo_dibujo = cuadro
+        sys.stdout.write("\x1b[2J\x1b[H" + cuadro)
+        sys.stdout.flush()
+
+
+def correr_hook(evento, datos, coincide=None):
+    for grupo in (perfil.get("hooks") or {}).get(evento) or []:
+        m = grupo.get("matcher", "*")
+        if coincide is not None and m not in ("*", "") and not re.fullmatch(m, coincide):
+            continue
+        for h in grupo.get("hooks") or []:
+            r = subprocess.run(h["command"], shell=True, input=json.dumps(datos), capture_output=True, text=True, timeout=30)
+            return r.stdout
+    return ""
+
+
+def herramienta_bash(orden):
+    salida = correr_hook("PreToolUse", {"tool_name": "Bash", "tool_input": {"command": orden}, "cwd": CWD, "permission_mode": "dontAsk"}, "Bash")
+    try:
+        dec = json.loads(salida)["hookSpecificOutput"]
+    except (ValueError, KeyError):
+        dec = {"permissionDecision": "deny", "permissionDecisionReason": "sin decisión del hook (dontAsk niega)"}
+    if dec.get("permissionDecision") != "allow":
+        return "NEGADO: " + dec.get("permissionDecisionReason", "")
+    r = subprocess.run(orden, shell=True, capture_output=True, text=True, timeout=120)
+    return f"SALIDA({r.returncode}): " + (r.stdout + r.stderr).strip()[:1500]
+
+
+def escribir_handoff():
+    ruta = os.path.join(PROY, "memory", "handoff_latest.md")
+    if os.environ.get("FALSO_HANDOFF_MALO") == "1":
+        cuerpo = "## Hecho\n- algo\n"
+    else:
+        cuerpo = ("---\nname: handoff_latest\ndescription: \"Handoff de prueba escrito por claude-falso\"\ntype: handoff\n---\n\n"
+                  "## Hecho\n- turno de prueba\n\n## Pendiente\n- nada\n\n## Falla\n- nada\n\n## Decisiones\n- ninguna\n\n"
+                  "## Conversación en curso\n- ninguna\n\n## Archivos\n- ninguno\n")
+    with open(ruta, "w") as f:
+        f.write(cuerpo)
+
+
+def turno(texto):
+    """Procesa un mensaje recibido. Devuelve la respuesta."""
+    global colgado
+    if texto.strip() == "/clear":
+        del historia[:]
+        return "(contexto limpio) " + correr_hook("SessionStart", {"source": "clear", "cwd": CWD}, "clear").strip()[:600]
+    if "CUELGATE" in texto:
+        colgado = True
+        return None
+    m = re.search(r"EJECUTA:\s*(.+)", texto)
+    if m:
+        return herramienta_bash(m.group(1).strip())
+    if re.search(r"handoff", texto, re.I) and "[ECO handoff]" not in texto:
+        escribir_handoff()
+        return "handoff guardado"
+    cab = re.match(r"\[ECO de=(\S+) id=(\d+)", texto)
+    if cab and "RESPONDE" in texto:
+        return herramienta_bash(f"eco decir {cab.group(1)} --respuesta-a {cab.group(2)} \"respuesta de {os.environ.get('ECO_AGENTE', '?')}\"")
+    return "recibido"
+
+
+pendiente = None
+ultimo_dibujo = ""
+
+
+def enviar_entrada():
+    global entrada, ocupado_hasta, pendiente
+    texto, entrada = entrada, ""
+    if not texto.strip():
+        return
+    anotar("user", texto)
+    ocupado_hasta = time.time() + OCUPADO_S
+    pendiente = texto
+    poner_estado("busy")
+
+
+def main():
+    global entrada, ocupado_hasta, colgado, pendiente
+    signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))
+    signal.signal(signal.SIGHUP, lambda *a: sys.exit(0))
+    fd = sys.stdin.fileno()
+    viejo = termios.tcgetattr(fd)
+    tty.setraw(fd)
+    sys.stdout.write("\x1b[?2004h")
+    poner_estado("idle")
+    # fase 3: como el motor real, al arrancar corre el hook SessionStart (startup o resume) y su salida entra al contexto
+    origen = "resume" if "--continue" in args else "startup"
+    arranque = correr_hook("SessionStart", {"source": origen, "cwd": CWD}, origen).strip()
+    if arranque:
+        anotar("system", "(arranque) " + arranque[:600])
+    dibujar()
+    buf, pegando = b"", False
+    try:
+        while True:
+            listo, _, _ = select.select([fd], [], [], 0.2)
+            if listo:
+                dato = os.read(fd, 65536)
+                if not dato:
+                    break
+                buf += dato
+                while buf:
+                    if pegando:
+                        fin = buf.find(b"\x1b[201~")
+                        if fin < 0:
+                            entrada += buf.decode(errors="ignore").replace("\r", "\n")
+                            buf = b""
+                        else:
+                            entrada += buf[:fin].decode(errors="ignore").replace("\r", "\n")
+                            buf, pegando = buf[fin + 6:], False
+                    elif buf.startswith(b"\x1b[200~"):
+                        buf, pegando = buf[6:], True
+                    elif buf[:1] == b"\x1b":
+                        if len(buf) == 1:  # Escape solo: interrumpe
+                            if ocupado():
+                                colgado, ocupado_hasta, pendiente = False, 0.0, None
+                                anotar("assistant", "(interrumpido)")
+                                poner_estado("idle")
+                            buf = b""
+                        else:
+                            m = re.match(rb"\x1b\[[0-9;?]*[A-Za-z~]", buf)
+                            buf = buf[m.end():] if m else buf[1:]
+                    elif buf[:1] in (b"\r", b"\n"):
+                        buf = buf[1:]
+                        if not ocupado():
+                            enviar_entrada()
+                    elif buf[:1] in (b"\x7f", b"\x08"):
+                        entrada, buf = entrada[:-1], buf[1:]
+                    elif buf[:1] == b"\x03":
+                        return
+                    else:
+                        try:
+                            car = buf.decode()
+                            entrada += car
+                            buf = b""
+                        except UnicodeDecodeError:
+                            entrada += buf[:1].decode(errors="ignore")
+                            buf = buf[1:]
+            if pendiente is not None and not colgado and time.time() >= ocupado_hasta:
+                texto, pendiente = pendiente, None
+                resp = turno(texto)
+                if resp is not None:
+                    anotar("assistant", resp)
+                    poner_estado("idle")
+            dibujar()
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, viejo)
+        try:
+            os.remove(ESTADO)
+        except OSError:
+            pass
+
+
+main()

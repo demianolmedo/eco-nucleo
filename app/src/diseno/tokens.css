@@ -1,0 +1,117 @@
+/* Tokens de DISENO 2.1 a 2.3, copiados tal cual de la maqueta aprobada (maqueta/css/tokens.css).
+   Cambio de la fase 2: el texto usa Geist (licencia OFL verificada en el paquete npm `geist` 1.9.2). Archivos locales.
+   Claro ("Porcelana") por defecto, oscuro ("Noche") por sistema o por elección.
+   El modo elegido vive en <html data-modo="claro|oscuro">; sin atributo, manda prefers-color-scheme. */
+
+@font-face {
+  font-family: "Geist";
+  src: url("./fuentes/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./fuentes/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* 2.1 Color, claro */
+  --fondo: #F6F7F9;
+  --superficie: #FFFFFF;
+  --superficie-2: #EEF1F5;
+  --borde: #DDE2EA;
+  --texto: #18212F;
+  --texto-2: #5B6677;
+  --azul: #2F5D8C;
+  --acento: #F97316;
+  --acento-texto: #C2410C;
+  --sobre-acento: #1B1206;
+  --ok: #1F8A5B;
+  --aviso: #B7791F;
+  --error: #C0392B;
+  --foco: #2F5D8C;
+  /* Fase 2 (decisión de la principal, 27-nov): WCAG 1.4.11 pide 3:1 para lo que no es texto.
+     --borde-control: contorno de campos, casillas, selectores e interruptor apagado (--borde sigue para separadores).
+     --acento-punto: punto de estado naranja; en claro #F97316 daba 2,80:1 sobre blanco. El botón naranja no cambia. */
+  --borde-control: #7D8797;
+  --acento-punto: #EA580C;
+
+  /* derivados (mezclas de los de arriba, sin colores nuevos) */
+  --azul-suave: color-mix(in srgb, var(--azul) 12%, transparent);
+  --acento-suave: color-mix(in srgb, var(--acento) 14%, transparent);
+  --velo: color-mix(in srgb, var(--texto) 28%, transparent);
+  --sombra: 0 12px 32px -8px color-mix(in srgb, #0B1320 28%, transparent), 0 2px 6px color-mix(in srgb, #0B1320 10%, transparent);
+  --esqueleto: color-mix(in srgb, var(--texto-2) 16%, transparent);
+
+  /* 2.2 Tipografía */
+  --fuente: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fuente-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --t-xs: 500 12px/16px var(--fuente);
+  --t-sm: 400 13px/18px var(--fuente);
+  --t-base: 400 14px/20px var(--fuente);
+  --t-md: 500 16px/22px var(--fuente);
+  --t-lg: 600 20px/26px var(--fuente);
+  --t-xl: 600 28px/34px var(--fuente);
+  --t-cifra: 600 32px/36px var(--fuente);
+
+  /* 2.3 Espaciado, forma y movimiento */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 48px;
+  --r-control: 6px;
+  --r-tarjeta: 10px;
+  --r-cajon: 14px;
+  --alto-fila: 40px;
+  --alto-boton: 32px;
+  --alto-boton-asistente: 36px;
+  --m-control: 120ms;
+  --m-cajon: 200ms;
+  --curva: cubic-bezier(.2, .8, .2, 1);
+  --ancho-cajon: 520px;
+}
+
+/* Oscuro por sistema, salvo que la persona haya fijado claro */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-modo="claro"]) {
+    --fondo: #0B1320;
+    --superficie: #121C2D;
+    --superficie-2: #1E3350;
+    --borde: #2A3B55;
+    --texto: #F7F3EC;
+    --texto-2: #A9B4C4;
+    --azul: #7FB0E6;
+    --acento-texto: #FDBA74;
+    --ok: #4CC38A;
+    --aviso: #E3B341;
+    --error: #F0736A;
+    --foco: #7FB0E6;
+    --borde-control: #6A7FA0;
+    --acento-punto: #F97316;
+    --sombra: 0 16px 40px -8px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .35);
+    --velo: rgba(4, 8, 15, .55);
+  }
+}
+:root[data-modo="oscuro"] {
+  --fondo: #0B1320;
+  --superficie: #121C2D;
+  --superficie-2: #1E3350;
+  --borde: #2A3B55;
+  --texto: #F7F3EC;
+  --texto-2: #A9B4C4;
+  --azul: #7FB0E6;
+  --acento-texto: #FDBA74;
+  --ok: #4CC38A;
+  --aviso: #E3B341;
+  --error: #F0736A;
+  --foco: #7FB0E6;
+  --borde-control: #6A7FA0;
+  --acento-punto: #F97316;
+  --sombra: 0 16px 40px -8px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .35);
+  --velo: rgba(4, 8, 15, .55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --m-control: 0ms; --m-cajon: 0ms; }
+}

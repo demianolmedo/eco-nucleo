@@ -1,0 +1,10 @@
+{
+ "id": "chico",
+ "nombre": "Equipo chico",
+ "agentes": [
+  {"rol": "coordinador", "nombre_visible": "Coordinador", "funcion": "Reparte el trabajo"},
+  {"rol": "area", "nombre_visible": "Ventas", "funcion": "Propuestas y seguimiento"},
+  {"rol": "area", "nombre_visible": "Administración", "funcion": "Facturas y pagos"}
+ ],
+ "por_defecto": {"nivel": "pide", "canal": "ninguno", "herramientas": []}
+}

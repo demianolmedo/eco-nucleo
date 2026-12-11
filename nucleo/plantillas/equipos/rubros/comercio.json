@@ -1,0 +1,155 @@
+{
+ "version": 1,
+ "id": "comercio",
+ "nombre": "Comercio",
+ "resumen": "Ventas, inventario y caja",
+ "agentes": [
+  {
+   "clave": "coordinador",
+   "rol": "coordinador",
+   "nombre_visible": "Coordinador",
+   "funcion": "Reparte el trabajo y te avisa",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [],
+   "reglas": [
+    "Recibes los pedidos del dueño, los repartes al agente que corresponde y le avisas cuando algo está listo.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "ventas",
+   "rol": "area",
+   "nombre_visible": "Ventas",
+   "funcion": "Consultas, cotizaciones y seguimiento",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [],
+   "reglas": [
+    "Cada cotización queda con su fecha y su estado.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "inventario",
+   "rol": "area",
+   "nombre_visible": "Inventario",
+   "funcion": "Existencias, faltantes y pedidos a proveedores",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [
+    "planillas"
+   ],
+   "reglas": [
+    "Avisas cuando un producto está por agotarse.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "administracion",
+   "rol": "area",
+   "nombre_visible": "Administración",
+   "funcion": "Caja, facturas y pagos",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [],
+   "reglas": [
+    "Llevas los pagos a proveedores con su fecha.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  }
+ ],
+ "tareas": [
+  {
+   "clave": "pendientes-manana",
+   "agente": "coordinador",
+   "cron": "30 8 * * 1-5",
+   "titulo": "Pedidos y consultas pendientes",
+   "texto": "Arma la lista de pedidos y consultas pendientes de {negocio}. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "por-agotarse",
+   "agente": "inventario",
+   "cron": "0 9 * * 1,4",
+   "titulo": "Productos por agotarse",
+   "texto": "Revisa las existencias y anota los productos que están por agotarse. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "cotizaciones",
+   "agente": "ventas",
+   "cron": "0 16 * * 5",
+   "titulo": "Cotizaciones sin respuesta",
+   "texto": "Junta las cotizaciones enviadas que siguen sin respuesta. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "pagos-mes",
+   "agente": "administracion",
+   "cron": "0 9 1 * *",
+   "titulo": "Pagos del mes",
+   "texto": "Arma la lista de pagos a proveedores de este mes. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  }
+ ],
+ "preguntas": [
+  {
+   "clave": "negocio",
+   "texto": "¿Cómo se llama tu negocio?",
+   "tipo": "texto",
+   "max": 40,
+   "obligatoria": true
+  },
+  {
+   "clave": "rubro",
+   "texto": "¿Qué vendes?",
+   "tipo": "texto",
+   "max": 60
+  },
+  {
+   "clave": "canal",
+   "texto": "¿Tienda, en línea o las dos?",
+   "tipo": "opciones",
+   "opciones": [
+    "Tienda",
+    "En línea",
+    "Las dos"
+   ]
+  },
+  {
+   "clave": "inventario",
+   "texto": "¿Dónde llevas el inventario?",
+   "tipo": "opciones",
+   "opciones": [
+    "Planilla",
+    "Un sistema",
+    "Papel"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+  "esquema": 1,
+  "empresa": { "nombre": "Ejemplo SA", "slug": "ejemplo", "zona_horaria": "America/Guatemala", "franja_quieta": ["02:00", "05:00"] },
+  "dueno": { "nombre": "Ana Pérez", "telegram_id": 100000001 },
+  "coordinador": "coordinador",
+  "agentes": [
+    { "nombre": "coordinador", "rol": "coordinador", "funcion": "Recibe los pedidos de la dueña, reparte el trabajo y lleva el estado de la empresa" },
+    { "nombre": "ventas", "rol": "area", "funcion": "Atiende al equipo de ventas: propuestas, seguimiento y reportes" },
+    { "nombre": "auditor", "rol": "auditor", "funcion": "Revisa cada día memorias, handoffs y registro; informa y no corrige" }
+  ],
+  "personas": [
+    { "id": "ana", "nombre": "Ana Pérez", "area": "dirección", "cargo": "Directora", "telegram_id": 100000001, "agente": "coordinador" },
+    { "id": "luis", "nombre": "Luis Gómez", "area": "ventas", "cargo": "Vendedor", "reporta_a": "ana", "telegram_id": 100000002, "agente": "ventas" }
+  ],
+  "datos": [],
+  "actualizaciones": { "modo": "automatico", "fuente": "", "hora": "03:30" }
+}

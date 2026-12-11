@@ -1,0 +1,147 @@
+{
+ "version": 1,
+ "id": "logistica",
+ "nombre": "Logística",
+ "resumen": "Pedidos, entregas y cobros",
+ "agentes": [
+  {
+   "clave": "coordinador",
+   "rol": "coordinador",
+   "nombre_visible": "Coordinador",
+   "funcion": "Reparte el trabajo y te avisa",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [],
+   "reglas": [
+    "Recibes los pedidos del dueño, los repartes al agente que corresponde y le avisas cuando algo está listo.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "pedidos",
+   "rol": "area",
+   "nombre_visible": "Pedidos",
+   "funcion": "Recibe pedidos y arma el borrador de la ruta",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [
+    "planillas"
+   ],
+   "reglas": [
+    "La ruta es un borrador: la aprueba el dueño.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "seguimiento",
+   "rol": "area",
+   "nombre_visible": "Seguimiento",
+   "funcion": "Estado de las entregas y atrasos",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [],
+   "reglas": [
+    "Cada entrega queda con su estado y su última novedad.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "administracion",
+   "rol": "area",
+   "nombre_visible": "Administración",
+   "funcion": "Guías, facturas y cobros",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [],
+   "reglas": [
+    "Llevas las guías y los cobros pendientes.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  }
+ ],
+ "tareas": [
+  {
+   "clave": "entregas-hoy",
+   "agente": "pedidos",
+   "cron": "0 7 * * 1-6",
+   "titulo": "Entregas de hoy",
+   "texto": "Arma la lista de entregas de hoy de {negocio}, ordenada por zona. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "atrasos",
+   "agente": "seguimiento",
+   "cron": "30 17 * * 1-5",
+   "titulo": "Entregas atrasadas",
+   "texto": "Junta las entregas atrasadas o sin confirmar. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "semana",
+   "agente": "coordinador",
+   "cron": "0 8 * * 1",
+   "titulo": "Resumen de la semana",
+   "texto": "Prepara el resumen de la semana anterior. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "cobros",
+   "agente": "administracion",
+   "cron": "0 16 * * 5",
+   "titulo": "Cobros y guías",
+   "texto": "Arma la lista de cobros y guías pendientes. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  }
+ ],
+ "preguntas": [
+  {
+   "clave": "negocio",
+   "texto": "¿Cómo se llama la empresa?",
+   "tipo": "texto",
+   "max": 40,
+   "obligatoria": true
+  },
+  {
+   "clave": "carga",
+   "texto": "¿Qué transportan?",
+   "tipo": "texto",
+   "max": 60
+  },
+  {
+   "clave": "zona",
+   "texto": "¿En qué zona trabajan?",
+   "tipo": "texto",
+   "max": 60
+  },
+  {
+   "clave": "registro",
+   "texto": "¿Dónde registran los pedidos?",
+   "tipo": "texto",
+   "max": 60
+  }
+ ]
+}

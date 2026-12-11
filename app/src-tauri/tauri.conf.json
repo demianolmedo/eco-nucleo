@@ -1,0 +1,50 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "AgentesNexo",
+  "version": "0.1.0",
+  "identifier": "com.agentesnexo.app",
+  "build": {
+    "beforeDevCommand": "npm run marca && npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run marca && npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [],
+    "withGlobalTauri": false,
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:*; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "dangerousDisableAssetCspModification": false,
+      "freezePrototype": true,
+      "capabilities": [
+        "principal"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ],
+    "category": "Productivity",
+    "copyright": "",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIyQjcyRkY5MDcwQjI0OTkKUldTWkpBc0grUyszc24zWURvbTNLZFZOVXJoU1hIYUYveHFLTmxXc3EwcVhDWU5ON2xaU0lqNE4K",
+      "endpoints": [
+        "https://agentesnexo.com/versiones/app/{{target}}-{{arch}}/latest.json"
+      ]
+    }
+  }
+}

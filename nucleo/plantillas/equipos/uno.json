@@ -1,0 +1,8 @@
+{
+ "id": "uno",
+ "nombre": "Un asistente",
+ "agentes": [
+  {"rol": "coordinador", "nombre_visible": "Asistente", "funcion": "Te ayuda con lo de todos los días"}
+ ],
+ "por_defecto": {"nivel": "pide", "canal": "ninguno", "herramientas": []}
+}

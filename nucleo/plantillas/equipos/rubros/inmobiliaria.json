@@ -1,0 +1,157 @@
+{
+ "version": 1,
+ "id": "inmobiliaria",
+ "nombre": "Inmobiliaria",
+ "resumen": "Consultas, propiedades y contratos",
+ "agentes": [
+  {
+   "clave": "coordinador",
+   "rol": "coordinador",
+   "nombre_visible": "Coordinador",
+   "funcion": "Reparte el trabajo y te avisa",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [],
+   "reglas": [
+    "Recibes los pedidos del dueño, los repartes al agente que corresponde y le avisas cuando algo está listo.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "consultas",
+   "rol": "area",
+   "nombre_visible": "Consultas",
+   "funcion": "Ordena las consultas por propiedad y prepara respuestas",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [
+    "calendario"
+   ],
+   "reglas": [
+    "Agrupas cada consulta con la propiedad por la que pregunta.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "propiedades",
+   "rol": "area",
+   "nombre_visible": "Propiedades",
+   "funcion": "Mantiene las fichas de las propiedades al día",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [
+    "planillas"
+   ],
+   "reglas": [
+    "Cada ficha tiene dirección, estado, precio de referencia del dueño y fecha de la última revisión.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  },
+  {
+   "clave": "administracion",
+   "rol": "area",
+   "nombre_visible": "Administración",
+   "funcion": "Contratos, vencimientos y cobros",
+   "nivel": "pide",
+   "herramientas": [
+    "carpeta",
+    "memoria-empresa",
+    "a2a",
+    "tareas"
+   ],
+   "sugeridas": [],
+   "reglas": [
+    "Llevas la lista de contratos con su fecha de vencimiento.",
+    "Preparas borradores. No le envías nada a un cliente: se lo dejas al dueño para que lo apruebe.",
+    "Si te falta un dato, lo dices y preguntas dónde está. No lo inventas."
+   ]
+  }
+ ],
+ "tareas": [
+  {
+   "clave": "resumen-manana",
+   "agente": "coordinador",
+   "cron": "30 8 * * 1-5",
+   "titulo": "Consultas y visitas de hoy",
+   "texto": "Arma la lista de consultas sin responder y de las visitas de hoy para {negocio}. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "fichas-incompletas",
+   "agente": "propiedades",
+   "cron": "0 9 * * 1",
+   "titulo": "Fichas para revisar",
+   "texto": "Revisa las fichas de propiedades y anota las incompletas o las que llevan más de 30 días sin revisar. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "consultas-semana",
+   "agente": "consultas",
+   "cron": "0 16 * * 5",
+   "titulo": "Consultas de la semana",
+   "texto": "Resume las consultas de la semana por propiedad y marca las que quedaron sin seguimiento. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  },
+  {
+   "clave": "vencimientos-mes",
+   "agente": "administracion",
+   "cron": "0 9 1 * *",
+   "titulo": "Vencimientos del mes",
+   "texto": "Arma la lista de contratos y alquileres que vencen este mes. Trabaja con lo que haya en tu carpeta y en la memoria de la empresa. Si falta información, dilo en una línea. Déjale el resultado al dueño.",
+   "encendida": true
+  }
+ ],
+ "preguntas": [
+  {
+   "clave": "negocio",
+   "texto": "¿Cómo se llama tu negocio?",
+   "tipo": "texto",
+   "max": 40,
+   "obligatoria": true
+  },
+  {
+   "clave": "ciudad",
+   "texto": "¿En qué ciudad trabajas?",
+   "tipo": "texto",
+   "max": 40
+  },
+  {
+   "clave": "operacion",
+   "texto": "¿Venta, alquiler o las dos?",
+   "tipo": "opciones",
+   "opciones": [
+    "Venta",
+    "Alquiler",
+    "Las dos"
+   ]
+  },
+  {
+   "clave": "registro",
+   "texto": "¿Dónde anotas hoy las propiedades?",
+   "tipo": "opciones",
+   "opciones": [
+    "Planilla",
+    "Un sistema",
+    "Papel"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+AgentesNexo: núcleo (eco_kit) y app de escritorio
+Copyright 2026 AgentesNexo
+
+Este producto se distribuye bajo la licencia Apache, versión 2.0 (ver LICENSE).
+
+No incluye código de terceros dentro del núcleo. Los programas que usa y que cada instalación trae o instala por su cuenta
+(Claude Code, Codex, tmux, Python, git, SQLite, OpenSSH y otros) están en nucleo/LICENCIAS-TERCEROS.md, con su licencia.
+Las dependencias de la app de escritorio (npm y Cargo) conservan sus propias licencias, listadas en sus archivos de bloqueo.
+
+Excepción: la app usa GSAP (GreenSock Animation Platform, de Webflow, Inc.), que se distribuye con su propia licencia,
+la Standard "No Charge" GSAP License, que no es libre. GSAP no está cubierto por la licencia Apache-2.0: la app es
+Apache-2.0 salvo esa dependencia. El texto de su licencia está en TERCEROS.md.

@@ -1,0 +1,152 @@
+{
+ "version": 1,
+ "_nota": "Herramientas propias de DISENO 7.3. Lo que habilita cada una lo resuelve eco_kit/comun/herramientas.py. Una herramienta solo puede restringir lo que el nivel ya permite: nunca amplía. Las de trabajo (grupo trabajo) las decidió la revisión S12 de la fase 1: Calendar y Sheets disponibles; Gmail, Outlook y Excel no. Encender calendario o planillas todavía no habilita nada: la conexión real llega con el MCP de la fase 8.",
+ "herramientas": [
+  {
+   "id": "carpeta",
+   "nombre": "Su carpeta",
+   "grupo": "basicas",
+   "que_permite": "Leer y escribir en su propia carpeta de trabajo",
+   "habilita": {
+    "archivos": [
+     "propia"
+    ]
+   },
+   "fija": true,
+   "disponible": true
+  },
+  {
+   "id": "internet",
+   "nombre": "Buscar en internet",
+   "grupo": "basicas",
+   "que_permite": "Buscar y leer páginas web",
+   "habilita": {
+    "herramientas": [
+     "WebFetch",
+     "WebSearch"
+    ]
+   },
+   "disponible": true
+  },
+  {
+   "id": "memoria-empresa",
+   "nombre": "Memoria de la empresa",
+   "grupo": "basicas",
+   "que_permite": "Buscar y leer el cerebro común",
+   "habilita": {
+    "eco": [
+     [
+      "buscar"
+     ],
+     [
+      "cerebro",
+      "revisar"
+     ],
+     [
+      "cerebro",
+      "pendientes"
+     ]
+    ],
+    "archivos": [
+     "cerebro"
+    ]
+   },
+   "disponible": true
+  },
+  {
+   "id": "a2a",
+   "nombre": "Hablar con otros agentes",
+   "grupo": "basicas",
+   "que_permite": "Escribirles a los otros agentes del equipo",
+   "habilita": {
+    "herramientas": [
+     "SendMessage",
+     "ListAgents"
+    ],
+    "eco": [
+     [
+      "decir"
+     ]
+    ]
+   },
+   "disponible": true
+  },
+  {
+   "id": "tareas",
+   "nombre": "Tareas programadas",
+   "grupo": "basicas",
+   "que_permite": "Crear y ver sus tareas con horario",
+   "habilita": {
+    "eco": [
+     [
+      "tarea"
+     ]
+    ],
+    "herramientas": [
+     "CronCreate",
+     "CronDelete",
+     "CronList",
+     "ScheduleWakeup"
+    ]
+   },
+   "disponible": true
+  },
+  {
+   "id": "base-datos",
+   "nombre": "Base de datos",
+   "grupo": "datos",
+   "que_permite": "Consultar los datos de la empresa",
+   "solo_lectura": true,
+   "habilita": {
+    "datos": "lectura"
+   },
+   "disponible": true
+  },
+  {
+   "id": "calendario",
+   "nombre": "Google Calendar",
+   "grupo": "trabajo",
+   "que_permite": "Ver y proponer eventos en tu calendario",
+   "lee": "tus eventos",
+   "disponible": true,
+   "habilita": {}
+  },
+  {
+   "id": "planillas",
+   "nombre": "Google Sheets",
+   "grupo": "trabajo",
+   "que_permite": "Leer y proponer cambios en planillas",
+   "lee": "las planillas que elijas",
+   "disponible": true,
+   "habilita": {},
+   "_nota": "sin drive.readonly"
+  },
+  {
+   "id": "correo",
+   "nombre": "Gmail",
+   "grupo": "trabajo",
+   "que_permite": "Leer y redactar correos",
+   "disponible": false,
+   "motivo": "Google pide una auditoría paga",
+   "habilita": {}
+  },
+  {
+   "id": "outlook",
+   "nombre": "Outlook",
+   "grupo": "trabajo",
+   "que_permite": "Correo y calendario de Microsoft",
+   "disponible": false,
+   "motivo": "Necesita un administrador de empresa",
+   "habilita": {}
+  },
+  {
+   "id": "excel",
+   "nombre": "Excel",
+   "grupo": "trabajo",
+   "que_permite": "Leer y proponer cambios en libros de Excel",
+   "disponible": false,
+   "motivo": "Todavía no hay conector oficial",
+   "habilita": {}
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+/* Recorrido de prueba (fase 11b): pantalla completa, sin barra lateral. Las leyendas van en HTML bajo el mapa, nunca dentro. */
+.recorrido { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; background: var(--fondo); }
+.recorrido-arriba { display: flex; align-items: center; gap: var(--e4); padding: var(--e4) var(--e5); }
+.recorrido-marca { font: var(--t-sm); color: var(--texto-2); }
+.recorrido-arriba .avance { margin: 0 auto; }
+.recorrido-escenario { position: relative; min-height: 0; padding: 0 var(--e5); }
+.recorrido-mapa .lienzo { height: calc(100vh - 210px); height: calc(100dvh - 210px); min-height: 380px; }
+.recorrido-tarjeta {
+  position: absolute; left: 50%; bottom: var(--e5); transform: translateX(-50%);
+  display: flex; align-items: center; gap: var(--e3); padding: var(--e3) var(--e4);
+  border: 1px solid var(--borde); border-radius: var(--r-tarjeta); background: var(--superficie);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px rgb(0 0 0 / .10); font: var(--t-sm); white-space: nowrap;
+  animation: sube 300ms var(--curva) both;
+}
+.recorrido-tarjeta.aprobada { opacity: .7; }
+.recorrido-tarjeta.aprobada .punto { background: var(--ok); }
+.recorrido-abajo { display: grid; justify-items: center; gap: var(--e3); padding: var(--e4) var(--e5) var(--e5); }
+.recorrido-leyenda { font: var(--t-md); text-align: center; text-wrap: balance; min-height: 24px; }
+.recorrido-controles { display: flex; align-items: center; gap: var(--e3); }
+.recorrido-controles .avance-texto { display: inline; font: var(--t-sm); color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.recorrido-cierre { display: grid; justify-items: center; gap: var(--e2); padding: var(--e4) var(--e5) var(--e6); text-align: center; }
+.recorrido-cierre h1 { font: var(--t-xl); letter-spacing: -.01em; text-wrap: balance; }
+.recorrido-cierre p { color: var(--texto-2); }
+.recorrido-cierre .botonera { margin-top: var(--e3); }
+.recorrido.terminado .recorrido-mapa .lienzo { height: calc(100vh - 300px); height: calc(100dvh - 300px); }
+/* figura: compuerta en ámbar mientras espera la aprobación (como el estado "pide permiso" del mapa) */
+.recorrido .figura .pz[data-ambar="1"] polygon.c-tapa { fill: color-mix(in srgb, var(--aviso) 70%, #fff); }
+.recorrido .figura .pz[data-ambar="1"] polygon { stroke: var(--aviso); }
+@media (max-width: 760px) {
+  .recorrido-arriba { flex-wrap: wrap; padding: var(--e3) var(--e4); gap: var(--e2); }
+  .recorrido-arriba .avance { order: 3; width: 100%; justify-content: center; margin: 0; }
+  .recorrido-escenario { padding: 0 var(--e3); }
+  .recorrido-mapa .lienzo { height: 58vh; height: 58dvh; min-height: 300px; }
+  .recorrido-tarjeta { position: static; transform: none; margin: var(--e3) auto 0; width: fit-content; white-space: normal; }
+}
+.recorrido .avance { display: flex; }
+@media (max-width: 760px) {
+  .recorrido { grid-template-rows: auto auto 1fr; }
+  .recorrido-abajo { align-self: start; }
+  .recorrido-mapa .lienzo { height: 62vw; height: min(62vw, 52dvh); min-height: 280px; }
+}
+.pagina-captura .recorrido-tarjeta { animation: none; }   /* la captura saca la foto enseguida: sin la entrada de 300 ms */

@@ -1,0 +1,8 @@
+{
+ "id": "vacio",
+ "nombre": "Empiezo de cero",
+ "agentes": [
+  {"rol": "coordinador", "nombre_visible": "", "funcion": ""}
+ ],
+ "por_defecto": {"nivel": "pide", "canal": "ninguno", "herramientas": []}
+}

@@ -1,0 +1,120 @@
+/* Mapa del equipo: estilos portados de la maqueta aprobada (maqueta/css/app.css, secciones Equipo y piezas del mapa). */
+/* ---------- Equipo ---------- */
+.equipo-barra { display: flex; align-items: center; gap: var(--e3); flex-wrap: wrap; margin-bottom: var(--e3); }
+.despiertos { display: inline-flex; align-items: center; gap: 8px; font: var(--t-sm); color: var(--texto-2); }
+.despiertos b { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pastillas { display: inline-flex; gap: 3px; }
+.pastillas i { width: 10px; height: 10px; border-radius: 3px; background: var(--azul); }
+.pastillas i.libre { background: transparent; box-shadow: inset 0 0 0 1.5px var(--borde); }
+.lienzo {
+  position: relative; overflow: hidden; border: 1px solid var(--borde); border-radius: var(--r-tarjeta);
+  background:
+    radial-gradient(900px 520px at 50% 45%, color-mix(in srgb, var(--azul) 9%, transparent), transparent 70%),
+    var(--superficie);
+  min-height: 520px; height: calc(100vh - 168px); height: calc(100dvh - 168px);
+  touch-action: pan-y;
+}
+.lienzo svg.figura { position: absolute; inset: 24px 24px 72px; width: calc(100% - 48px); height: calc(100% - 96px); overflow: visible; }
+.lienzo.atenuado .escena { opacity: .45; }
+.lienzo .escena { position: absolute; inset: 0; transform-origin: 0 0; transition: transform 400ms var(--curva), opacity var(--m-cajon) var(--curva); }
+.lienzo.cajon-abierto .escena { transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--escala-cajon, 1)); }
+.rotulos { position: absolute; inset: 0; pointer-events: none; }
+.rotulo {
+  position: absolute; pointer-events: auto; transform: translate(-50%, 0);
+  display: grid; gap: 1px; width: 168px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px;
+  background: color-mix(in srgb, var(--superficie) 82%, transparent); text-align: left; color: var(--texto);
+  transition: opacity var(--m-cajon) var(--curva);
+}
+.rotulo:hover, .rotulo.foco { border-color: var(--borde); background: var(--superficie); }
+.rotulo.abierto { border-color: var(--azul); }
+.rotulo .nombre { display: flex; align-items: center; gap: 6px; font: 600 13.5px/18px var(--fuente); }
+.rotulo .nombre .mas { margin-left: auto; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; border: 0; background: transparent; color: var(--texto-2); }
+.rotulo .nombre .mas:hover { background: var(--superficie-2); color: var(--texto); }
+.rotulo .que { font: 400 12px/16px var(--fuente); color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rotulo .estado { font: 500 12px/16px var(--fuente); }
+.rotulo .meta { font: 400 11.5px/16px var(--fuente); color: var(--texto-2); }
+.rotulo.dormido { opacity: .7; }
+.rotulo.a-la-derecha { transform: translate(10px, -50%); }
+.rotulo.cerebro { width: auto; padding: 4px 8px; }
+.rotulo.cerebro .nombre { font-weight: 500; font-size: 12.5px; color: var(--azul); }
+.rotulo.sitio { width: auto; border: 1px dashed var(--acento); background: var(--superficie); }
+.rotulo.sitio .nombre { font-size: 12.5px; color: var(--acento-texto); }
+.lienzo.foco-agente .rotulo:not(.foco):not(.cerebro) { opacity: .6; }
+.despertar { position: absolute; left: 16px; top: 16px; display: flex; align-items: center; gap: var(--e2); padding: 6px 6px 6px 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie); font: var(--t-sm); color: var(--texto-2); }
+.leyenda { position: absolute; right: 16px; bottom: 16px; display: flex; gap: var(--e4); font: var(--t-xs); font-weight: 400; color: var(--texto-2); }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda svg { width: 26px; height: 6px; }
+
+/* Piezas del mapa (capa de figura). El texto nunca va dentro del SVG. */
+.figura .pz { cursor: pointer; }
+.figura .pz.activa polygon, .figura .pz.activa ellipse.c-tapa, .figura .pz.activa path.c-lado { stroke: var(--acento); }
+.figura .pz.dormido .pt { opacity: .55; }
+/* el naranja del resaltado sale de --acento (10g: una instalación puede cambiar la paleta) */
+.figura .pz.resalta polygon.c-tapa, .figura .pz.resalta ellipse.c-tapa { fill: color-mix(in srgb, var(--acento) 70%, white); }
+.figura .pz.resalta polygon.c-izq, .figura .pz.resalta path.c-lado { fill: var(--acento); }
+.figura .pz.resalta polygon.c-der { fill: color-mix(in srgb, var(--acento) 78%, black); }
+.figura .pz.resalta polygon, .figura .pz.resalta ellipse, .figura .pz.resalta path { stroke: color-mix(in srgb, color-mix(in srgb, var(--acento) 22%, white) 90%, transparent); }
+.figura .pz.ambar polygon.c-tapa { fill: color-mix(in srgb, var(--aviso) 70%, #fff); }
+.figura .pz.ambar polygon { stroke: var(--aviso); }
+.figura .pz.marca-libre path { opacity: 0; }
+.figura .pz.marca-sitio path { stroke: var(--acento); stroke-width: 2; opacity: 1; }
+.figura .pz.linea-ag path.toque, .figura .pz.linea-ce path.toque { stroke: transparent; stroke-width: 16; pointer-events: stroke; }
+.figura .pz.linea-ag.marcada path:not(.toque) { stroke: var(--azul); }
+.figura .pz.esquema polygon, .figura .pz.esquema ellipse, .figura .pz.esquema path { fill: var(--esqueleto); stroke: transparent; }
+.lienzo.cargando .figura .pz:not([data-grupo="base"]) polygon, .lienzo.cargando .figura .pz:not([data-grupo="base"]) ellipse, .lienzo.cargando .figura .pz:not([data-grupo="base"]) path { fill: var(--esqueleto); stroke: transparent; }
+.estado-lienzo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: var(--e3); padding: var(--e5); border-radius: var(--r-cajon); background: color-mix(in srgb, var(--superficie) 90%, transparent); border: 1px solid var(--borde); text-align: center; }
+.estado-lienzo h2 { font: var(--t-md); }
+.lienzo .aviso-error { position: absolute; left: 16px; right: 16px; top: 16px; z-index: 5; }
+
+/* Lista de agentes (alternativa completa al mapa) */
+.grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--e3); }
+.tarjeta-agente { display: grid; gap: 6px; padding: var(--e3) var(--e4); border: 1px solid var(--borde); border-radius: var(--r-tarjeta); background: var(--superficie); text-align: left; }
+.tarjeta-agente:hover { border-color: color-mix(in srgb, var(--texto-2) 45%, var(--borde)); }
+.tarjeta-agente .arriba { display: flex; align-items: center; gap: var(--e2); }
+.tarjeta-agente h3 { font: var(--t-md); flex: 1; }
+.tarjeta-agente .que { color: var(--texto-2); font: var(--t-sm); }
+.tarjeta-agente .meta { display: flex; justify-content: space-between; gap: var(--e2); font: var(--t-xs); font-weight: 400; color: var(--texto-2); }
+.tarjeta-agente.dormido { opacity: .7; }
+.listado.con-tarjetas .marco-tabla { border: 0; background: transparent; max-height: none; overflow: visible; }
+
+/* Equipo: detalles */
+.enlace-rotulo { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.enlace-rotulo:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rotulo .marca-tipo { justify-self: start; margin-top: 2px; }
+.orden-respaldo .asa { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 5px; background: var(--superficie-2); font: 600 11px/1 var(--fuente); color: var(--texto-2); cursor: grab; }
+.orden-respaldo li { cursor: grab; }
+.cajon-pie .estado-pie { display: flex; flex-direction: column; gap: 2px; }
+.aviso-gasto { font-size: 12px; }
+#estado-lienzo.aviso-error { position: absolute; left: 16px; right: 16px; top: 16px; transform: none; }
+
+@media (max-width: 759px) {
+  .rotulo { width: auto; padding: 3px 6px; }
+  .rotulo .que, .rotulo .meta, .rotulo .marca-tipo { display: none; }
+  .rotulo .nombre { font-size: 12px; }
+  .rotulo .estado { font-size: 11px; }
+  .pagina-mapa .leyenda { display: none; }
+}
+@media (max-width: 759px) { .rotulo.cerebro { display: none; } }
+
+/* Crítica (impeccable): con la ficha abierta, solo el rótulo del agente abierto; los otros no se recortan bajo el cajón */
+.lienzo.cajon-abierto .rotulo:not(.abierto):not(.sitio) { opacity: 0; pointer-events: none; }
+.lienzo.cajon-abierto .despertar, .lienzo.cajon-abierto .avisos-mapa, .lienzo.cajon-abierto .leyenda { opacity: 0; pointer-events: none; }
+.despertar, .leyenda { transition: opacity var(--m-cajon) var(--curva); }
+/* foco inicial del cajón en el título: sin anillo que parezca selección */
+[tabindex="-1"]:focus-visible { outline: none; }
+.leyenda path { fill: none; stroke: currentColor; stroke-linecap: round; }
+.leyenda .ley-punteada { stroke-width: 2; stroke-dasharray: 2 5; }
+.leyenda .ley-continua { stroke-width: 1; }
+/* Muchos puestos: rótulos compactos (nombre y estado) para que no se encimen */
+.lienzo.compacto .rotulo { width: auto; max-width: 132px; padding: 3px 6px; }
+.lienzo.compacto .rotulo .que, .lienzo.compacto .rotulo .meta, .lienzo.compacto .rotulo .marca-tipo { display: none; }
+.lienzo.compacto .rotulo .nombre { font-size: 12.5px; }
+.lienzo.compacto .rotulo .estado { font-size: 11.5px; }
+.rotulo .estado { display: inline-flex; align-items: center; gap: 6px; }
+button.rotulo { cursor: pointer; font: inherit; }
+.lienzo > .mas-agentes { position: absolute; right: 16px; top: 16px; transform: none; width: auto; padding: 6px 12px; border-color: var(--borde-control); background: var(--superficie); }
+.lienzo > .mas-agentes .nombre { font-size: 13px; }
+.pagina-captura .lienzo { height: 100vh; height: 100dvh; min-height: 0; border: 0; border-radius: 0; }
+.pagina-captura { margin: 0; }
+.lienzo.compacto .rotulo.cerebro { max-width: none; white-space: nowrap; }
+.rotulo.a-la-izquierda { transform: translate(calc(-100% - 10px), -50%); }

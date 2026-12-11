@@ -1,0 +1,210 @@
+#!/bin/sh
+''':'
+# Mac: /usr/bin/python3, como siempre. Linux sin /usr/bin/python3 (NixOS, pedido 1 de NexOS): el python3 del PATH.
+P=/usr/bin/python3; [ -x "$P" ] || P=python3
+exec "$P" "$0" "$@"
+'''
+"""codex-falso: sustituto de `codex exec --json` y `codex exec resume <id> --json` para probar el núcleo sin gastar tokens.
+
+Imita lo documentado (learn.chatgpt.com/docs/non-interactive-mode y /docs/hooks, 27-nov) y la ayuda de codex-cli 0.172.0:
+- eventos JSONL por la salida: thread.started {thread_id}, turn.started, item.started/item.completed, turn.completed {usage},
+  turn.failed {error}, error;
+- el mensaje llega como argumento o por la entrada estándar (`-`); `resume <id>` sigue la conversación guardada en
+  $CODEX_HOME/sessions/<id>.jsonl (si no existe, error);
+- el perfil `-p <nombre>` sale de $CODEX_HOME/<nombre>.eco.json (la misma configuración que el adaptador escribe en TOML);
+- antes de una orden o de una herramienta MCP corre el hook PreToolUse con {session_id, cwd, hook_event_name, model, turn_id,
+  tool_name, tool_use_id, tool_input}; "deny" por hookSpecificOutput o la salida 2 la frenan.
+Guion (según el texto que recibe):
+  EJECUTA: <orden>          una orden de shell (tool_name Bash), con el hook antes
+  MCP: <herramienta> <json> una llamada al servidor MCP "eco" del perfil (tool_name mcp__eco__<herramienta>), con el hook antes
+  ...handoff...             escribe un handoff válido en $ECO_MEMORIA/handoff_latest.md
+  CUELGATE                  el turno dura 120 s
+  SINCUPO                   el turno falla por límite de uso
+  RESPONDE (con [ECO de=X id=N]) contesta con `eco decir X --respuesta-a N`
+"""
+import json, os, re, subprocess, sys, time, uuid
+
+args = sys.argv[1:]
+
+
+def opcion(nombre):
+    return args[args.index(nombre) + 1] if nombre in args and args.index(nombre) + 1 < len(args) else None
+
+
+def emitir(d):
+    sys.stdout.write(json.dumps(d, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+if args[:1] == ["--version"]:
+    print("codex-cli falso")
+    sys.exit(0)
+if args[:1] == ["login"]:
+    # Imita `codex login --device-auth` y `codex login status` (salida real de la 0.172.0). La sesión queda iniciada cuando
+    # la prueba deja <CODEX_HOME>/aprobar-falso (la persona aprobó en el navegador); sin eso, vence a los 30 s.
+    casa = os.environ.get("CODEX_HOME") or "."
+    auth = os.path.join(casa, "auth.json")
+    if args[1:] == ["status"]:
+        if os.path.exists(auth):
+            print("Logged in using ChatGPT")
+            sys.exit(0)
+        print("Not logged in")
+        sys.exit(1)
+    if args[1:] == ["--device-auth"]:
+        print("Welcome to Codex [v0.172.0]\nOpenAI's command-line coding agent\n\nFollow these steps to sign in with ChatGPT using device "
+              "code authorization:\n\n1. Open this link in your browser and sign in to your account\n   https://auth.openai.com/codex/device"
+              "\n\n2. Enter this one-time code (expires in 15 minutes)\n   FALS-0001X\n\nContinue only if you started this login in Codex. "
+              "If a website or another person gave you this code, cancel.", flush=True)
+        for _ in range(300):
+            if os.path.exists(os.path.join(casa, "aprobar-falso")):
+                with open(auth, "w") as f:
+                    f.write('{"falso": true}')
+                print("Successfully logged in", flush=True)
+                sys.exit(0)
+            time.sleep(0.1)
+        print("Error logging in with device code: device auth timed out", flush=True)
+        sys.exit(1)
+if args[:1] != ["exec"]:
+    print("codex-falso: solo exec", file=sys.stderr)
+    sys.exit(2)
+
+HOME = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+CWD = opcion("-C") or os.getcwd()
+perfil = {}
+if opcion("-p"):
+    try:
+        perfil = json.load(open(os.path.join(HOME, opcion("-p") + ".eco.json")))
+    except (OSError, ValueError):
+        perfil = {}
+os.makedirs(os.path.join(HOME, "sessions"), exist_ok=True)
+
+posicionales, i, con_valor = [], 1, {"-C", "-s", "-p", "-m", "-c", "--add-dir", "--color", "-o", "--output-schema", "-i", "--enable", "--disable"}
+while i < len(args):
+    a = args[i]
+    if a in con_valor:
+        i += 2
+        continue
+    if a.startswith("-") and a != "-":
+        i += 1
+        continue
+    posicionales.append(a)
+    i += 1
+hilo = None
+if posicionales[:1] == ["resume"]:
+    hilo = posicionales[1] if len(posicionales) > 1 else None
+    prompt_arg = posicionales[2] if len(posicionales) > 2 else "-"
+    if not hilo or not os.path.exists(os.path.join(HOME, "sessions", f"{hilo}.jsonl")):
+        emitir({"type": "error", "message": f"no existe la sesión {hilo}"})
+        sys.exit(1)
+else:
+    prompt_arg = posicionales[0] if posicionales else "-"
+texto = sys.stdin.read() if prompt_arg == "-" else prompt_arg
+hilo = hilo or str(uuid.uuid4())
+sesion = os.path.join(HOME, "sessions", f"{hilo}.jsonl")
+with open(sesion, "a") as f:
+    f.write(json.dumps({"rol": "user", "texto": texto, "t": time.time()}, ensure_ascii=False) + "\n")
+turno = str(uuid.uuid4())[:8]
+emitir({"type": "thread.started", "thread_id": hilo})
+emitir({"type": "turn.started"})
+n_item = [0]
+
+
+def item(tipo, **campos):
+    n_item[0] += 1
+    d = {"id": f"item_{n_item[0]}", "type": tipo, **campos}
+    emitir({"type": "item.completed", "item": d})
+    return d
+
+
+def hook(tool_name, tool_input):
+    """El hook PreToolUse del perfil. Devuelve (permitido, motivo)."""
+    for grupo in (perfil.get("hooks") or {}).get("PreToolUse") or []:
+        m = grupo.get("matcher") or "*"
+        if m not in ("*", "") and not re.search(m, tool_name):
+            continue
+        for h in grupo.get("hooks") or []:
+            datos = {"session_id": hilo, "transcript_path": sesion, "cwd": CWD, "hook_event_name": "PreToolUse", "model": "falso",
+                     "turn_id": turno, "tool_name": tool_name, "tool_use_id": f"uso_{n_item[0] + 1}", "tool_input": tool_input,
+                     "permission_mode": "default"}
+            r = subprocess.run(h["command"], shell=True, input=json.dumps(datos), capture_output=True, text=True, timeout=h.get("timeout", 600))
+            if r.returncode == 2:
+                return False, r.stderr.strip()
+            try:
+                dec = json.loads(r.stdout or "{}").get("hookSpecificOutput") or {}
+            except ValueError:
+                dec = {}
+            if dec.get("permissionDecision") == "deny":
+                return False, dec.get("permissionDecisionReason", "")
+    return True, ""
+
+
+def mcp(herramienta, argumentos):
+    s = (perfil.get("mcp_servers") or {}).get("eco")
+    if not s:
+        return {"isError": True, "content": [{"type": "text", "text": "sin servidor eco en el perfil"}]}
+    env = {**os.environ, **(s.get("env") or {})}
+    p = subprocess.Popen([s["command"], *s.get("args", [])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
+    pedidos = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {},
+                                                                                 "clientInfo": {"name": "codex-falso", "version": "0"}}},
+               {"jsonrpc": "2.0", "method": "notifications/initialized"},
+               {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": herramienta, "arguments": argumentos}}]
+    salida, _ = p.communicate("".join(json.dumps(x) + "\n" for x in pedidos), timeout=60)
+    for l in salida.splitlines():
+        d = json.loads(l)
+        if d.get("id") == 2:
+            return d.get("result") or {"isError": True, "content": [{"type": "text", "text": json.dumps(d.get("error"))}]}
+    return {"isError": True, "content": [{"type": "text", "text": "sin respuesta del servidor"}]}
+
+
+respuesta = "recibido"
+if "SINCUPO" in texto:
+    emitir({"type": "turn.failed", "error": {"message": "You've hit your usage limit. Try again later."}})
+    sys.exit(1)
+if "CUELGATE" in texto:
+    time.sleep(120)
+m_ej = re.search(r"EJECUTA:\s*(.+)", texto)
+m_mcp = re.search(r"MCP:\s*(\S+)\s*(\{.*\})?\s*$", texto, re.S)
+cab = re.search(r"\[ECO de=(\S+) id=(\d+)", texto)
+if m_ej:
+    orden = m_ej.group(1).strip()
+    ok, motivo = hook("Bash", {"command": orden})
+    if not ok:
+        item("command_execution", command=orden, status="declined", aggregated_output="")
+        respuesta = "NEGADO: " + motivo
+    else:
+        r = subprocess.run(orden, shell=True, capture_output=True, text=True, timeout=120, cwd=CWD)
+        item("command_execution", command=orden, status="completed", exit_code=r.returncode, aggregated_output=(r.stdout + r.stderr)[:1500])
+        respuesta = f"SALIDA({r.returncode}): " + (r.stdout + r.stderr).strip()[:1500]
+elif m_mcp:
+    herr, arg = m_mcp.group(1), json.loads(m_mcp.group(2) or "{}")
+    ok, motivo = hook(f"mcp__eco__{herr}", arg)
+    if not ok:
+        respuesta = "NEGADO: " + motivo
+    else:
+        res = mcp(herr, arg)
+        item("mcp_tool_call", server="eco", tool=herr, status="failed" if res.get("isError") else "completed", result=res)
+        respuesta = ("ERROR MCP: " if res.get("isError") else "MCP: ") + " ".join(c.get("text", "") for c in res.get("content") or [])[:1500]
+elif re.search(r"handoff", texto, re.I) and not texto.startswith("[ECO handoff]") and "Te despertaron" not in texto.split("---")[-1]:
+    mem = os.environ.get("ECO_MEMORIA")
+    if mem:
+        os.makedirs(mem, exist_ok=True)
+        with open(os.path.join(mem, "handoff_latest.md"), "w") as f:
+            f.write("---\nname: handoff_latest\ndescription: \"Handoff de prueba escrito por codex-falso\"\ntype: handoff\n---\n\n"
+                    "## Hecho\n- turno de prueba\n\n## Pendiente\n- nada\n\n## Falla\n- nada\n\n## Decisiones\n- ninguna\n\n"
+                    "## Conversación en curso\n- ninguna\n\n## Archivos\n- ninguno\n")
+        respuesta = "handoff guardado"
+elif cab and "RESPONDE" in texto:
+    orden = f"eco decir {cab.group(1)} --respuesta-a {cab.group(2)} \"respuesta de {os.environ.get('ECO_AGENTE', '?')}\""
+    ok, motivo = hook("Bash", {"command": orden})
+    if ok:
+        eco = os.path.join(os.environ.get("ECO_RAIZ", ""), "kit", "eco")
+        subprocess.run([eco, "decir", cab.group(1), "--respuesta-a", cab.group(2), f"respuesta de {os.environ.get('ECO_AGENTE', '?')}"],
+                       capture_output=True, text=True, timeout=120)
+        respuesta = "respondido"
+    else:
+        respuesta = "NEGADO: " + motivo
+item("agent_message", text=respuesta)
+with open(sesion, "a") as f:
+    f.write(json.dumps({"rol": "assistant", "texto": respuesta, "t": time.time()}, ensure_ascii=False) + "\n")
+emitir({"type": "turn.completed", "usage": {"input_tokens": len(texto) // 4, "cached_input_tokens": 0, "output_tokens": len(respuesta) // 4,
+                                            "reasoning_output_tokens": 0}})
